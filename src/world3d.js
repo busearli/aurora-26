@@ -718,7 +718,8 @@ export class World {
   closePose(anchor) {
     const w = anchor ? this.rocket.localToWorld(anchor.clone()) : new THREE.Vector3();
     const z = this.camera.aspect < 1.1 ? 16 : 14.5;
-    return { pos: new THREE.Vector3(w.x * 0.3, w.y * 0.3 + 0.8, z), look: new THREE.Vector3(w.x * 0.3, w.y * 0.3, 0) };
+    // bakış biraz yukarıda: panel, Noel Baba ve kızak birlikte kadraja girer
+    return { pos: new THREE.Vector3(w.x * 0.3, w.y * 0.3 + 1.6, z), look: new THREE.Vector3(w.x * 0.3, w.y * 0.3 + 0.9, 0) };
   }
   setIdleCamera(snap) {
     const p = this.idlePose();
@@ -749,7 +750,7 @@ export class World {
   skipRepair() {
     if (this.cinematic && !this.introRunning && !this.flying) this.skipping = true;
   }
-  async playRepair({ moduleId, botId, newModules, newStages, big, botName, job }) {
+  async playRepair({ moduleId, botId, newModules, newStages, big, botName, job, finale }) {
     this.cinematic = true;
     this.skipping = false;
     this.bubbles = this.bubbles || [];
@@ -852,10 +853,10 @@ export class World {
     this.armL.rotation.z = armLr;
     this.armR.rotation.z = armRr;
 
-    // 2) dönüp twerk + kafaya hediye
+    // 2) dönüp twerk + kafaya hediye: sadece son tamirden sonra
     const BT = 1.2; // hediyenin kafaya çarptığı an
-    this.bum.visible = true;
-    await this.tween(2.2, (t) => {
+    this.bum.visible = !!finale;
+    if (finale) await this.tween(2.2, (t) => {
       const T = t * 2.2;
       // arkasını dönüp öne eğilir, popo kocaman olur ve sallanır
       const turn = Math.min(1, T / 0.25);
@@ -927,15 +928,16 @@ export class World {
     this.hatGroup.rotation.z = 0;
     bot.visible = false;
 
-    // hediye ateşi: roketin arkasından hediyeler fışkırır
+    // hediye ateşi: roketin arkasından hediyeler fışkırır, kamera aynı anda geri çekilir
     this.emitGifts(big ? 55 : 32, 1.3);
-    await this.tween(1.5, (t) => {
-      this.ship.position.x = Math.sin(t * 40) * 0.04 + Math.sin(t * Math.PI) * 0.35;
-    });
-    this.ship.position.x = 0;
-
     Object.values(this.hatches).forEach((h) => (h.tag.visible = true));
-    await this.moveCamera(this.idlePose(), 0.9);
+    await Promise.all([
+      this.tween(1.3, (t) => {
+        this.ship.position.x = Math.sin(t * 40) * 0.04 + Math.sin(t * Math.PI) * 0.35;
+      }),
+      this.moveCamera(this.idlePose(), 1.0),
+    ]);
+    this.ship.position.x = 0;
     this.clearBubbles();
     this.cinematic = false;
     this.skipping = false;

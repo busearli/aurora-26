@@ -370,7 +370,7 @@ export default function App({ data: baseData }) {
       world.current.timeScale = 1;
       const ns = Object.fromEntries(STAGES.map((st) => [st.id, stageDone(r.state, st) ? 'done' : stageProgress(r.state, st) > 0 ? 'half' : 'broken']));
       startMusic();
-      await world.current.playRepair({ moduleId: action.module_id, botId, newModules: r.state.modules, newStages: ns, big: fixed.length > 0, botName: bot.name, job: `${action.name}!` });
+      await world.current.playRepair({ moduleId: action.module_id, botId, newModules: r.state.modules, newStages: ns, big: fixed.length > 0, botName: bot.name, job: `${action.name}!`, finale: STAGES.filter((st) => !st.optional).every((st) => stageDone(r.state, st)) && !STAGES.filter((st) => !st.optional).every((st) => stageDone(state, st)) });
       stopMusic();
     }
     setBusy(false);
