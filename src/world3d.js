@@ -1096,16 +1096,18 @@ export class World {
     await this.tween(1.0, (t) => (this.ship.position.x = Math.sin(t * 50) * 0.08));
     this.ship.position.x = 0;
     this.clearBubbles();
+    this.flying = true; // boşta süzülme konumu ezmesin
     const r0 = this.rocket.position.clone(), z0 = this.rocket.rotation.z;
-    await this.tween(2.0, (t) => {
+    await this.tween(2.4, (t) => {
       // ters dönmeden, sallanarak dümdüz aşağı düşer
-      this.rocket.position.set(r0.x + Math.sin(t * 14) * 0.25, r0.y - t * t * 16, r0.z);
+      this.rocket.position.set(r0.x + Math.sin(t * 14) * 0.25, r0.y - t * t * 24, r0.z);
       this.rocket.rotation.z = z0 + Math.sin(t * 22) * 0.08;
     });
     this.santaEye.scale.y = 1;
   }
   recover() {
     this.clearBubbles();
+    this.flying = false;
     this.rocket.position.set(0, 0, 0);
     this.rocket.rotation.set(0, 0, 0.22);
     this.ship.position.set(0, 0, 0);
