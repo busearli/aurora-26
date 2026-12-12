@@ -1098,9 +1098,9 @@ export class World {
     this.clearBubbles();
     const r0 = this.rocket.position.clone(), z0 = this.rocket.rotation.z;
     await this.tween(2.0, (t) => {
-      this.rocket.position.set(r0.x + t * 1.5, r0.y - t * t * 16, r0.z);
-      this.rocket.rotation.z = z0 - t * 2.4;
-      this.rocket.rotation.x = t * 0.7;
+      // ters dönmeden, sallanarak dümdüz aşağı düşer
+      this.rocket.position.set(r0.x + Math.sin(t * 14) * 0.25, r0.y - t * t * 16, r0.z);
+      this.rocket.rotation.z = z0 + Math.sin(t * 22) * 0.08;
     });
     this.santaEye.scale.y = 1;
   }
