@@ -427,3 +427,26 @@ details.more p { margin: 8px 0 0; line-height: 1.45; }
 .memory-card h2 { margin: 6px 0 2px; }
 .memory-role { margin: 0 0 10px; color: #4a5490; font-size: 14px; }
 .memory-text { font-size: 16px; line-height: 1.5; margin: 0 0 16px; }
+
+/* ---- hedef satırı + gerçek zamanlı karar süresi ---- */
+.goal-strip { display: flex; align-items: center; justify-content: space-between; gap: 10px; background: #fff; color: var(--ink); border: 3px solid #4cc9f0; border-radius: 16px; padding: 6px 12px; font-weight: 700; font-size: 15px; }
+.goal-strip .think { display: flex; align-items: center; gap: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.think-bar { width: 70px; height: 8px; border-radius: 9px; background: #dfe6ff; overflow: hidden; }
+.think-bar span { display: block; height: 100%; background: #2fbf71; transition: width 1s linear; }
+.goal-strip.hurry { border-color: var(--red); animation: hurry .6s ease-in-out infinite alternate; }
+.goal-strip.hurry .think-bar span { background: var(--red); }
+@keyframes hurry { to { transform: scale(1.02); } }
+.toast { position: fixed; z-index: 95; top: 96px; left: 50%; transform: translateX(-50%); background: #a1100b; color: #fff; border-radius: 18px; padding: 10px 20px; display: flex; flex-direction: column; align-items: center; box-shadow: 0 6px 0 #5a0905; animation: toast 2.6s ease forwards; pointer-events: none; }
+.toast b { font-size: 22px; }
+@keyframes toast { 0% { opacity: 0; transform: translate(-50%, -10px); } 10%, 80% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; } }
+/* ---- tamir mini oyunu ---- */
+.qte-card { text-align: center; width: min(480px, 92vw); }
+.qte-track { position: relative; height: 34px; margin: 16px 6px; border-radius: 20px; background: #ffd9d9; border: 3px solid #1d2a7a; overflow: visible; }
+.qte-zone { position: absolute; left: 36%; width: 28%; top: 0; bottom: 0; background: #2fbf71; }
+.qte-mark { position: absolute; top: -8px; bottom: -8px; width: 8px; margin-left: -4px; border-radius: 4px; background: #1d2a7a; box-shadow: 0 0 0 3px #fff; }
+.qte-track.hit { border-color: #2fbf71; }
+.qte-track.miss { border-color: var(--red); }
+.qte-btn { font-size: 24px; padding: 12px 30px; }
+.qte-btn small { font-size: 13px; opacity: .8; }
+.intro-card.howto ol { text-align: left; }
+@media (prefers-reduced-motion: reduce) { .goal-strip.hurry, .toast { animation: none; } }

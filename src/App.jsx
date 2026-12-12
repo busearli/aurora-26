@@ -278,6 +278,52 @@ function Delta({ state, cost }) {
   );
 }
 
+const THINK = 25; // sn: her karar için gerçek zaman
+const PEN = 5; // dk: hata / gecikme cezası
+
+// Tamir mini oyunu: imleç gidip gelir, yeşil bölgede basınca robot kusursuz çalışır.
+function Qte({ bot, job, onDone }) {
+  const [pos, setPos] = useState(0);
+  const [res, setRes] = useState(null);
+  const posRef = useRef(0);
+  const doneRef = useRef(false);
+  const slow = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const press = () => {
+    if (doneRef.current) return;
+    doneRef.current = true;
+    const hit = posRef.current >= 0.36 && posRef.current <= 0.64;
+    setRes(hit ? 'hit' : 'miss');
+    setTimeout(() => onDone(hit), 750);
+  };
+  useEffect(() => {
+    let raf; const t0 = performance.now(); const per = slow ? 2200 : 1200;
+    const tick = (t) => {
+      if (doneRef.current) return;
+      const ph = ((t - t0) / per) % 2;
+      posRef.current = ph < 1 ? ph : 2 - ph;
+      setPos(posRef.current);
+      raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    const to = setTimeout(press, 8000);
+    return () => { cancelAnimationFrame(raf); clearTimeout(to); };
+  }, []);
+  return (
+    <div className="intro qte" role="dialog" aria-modal="true" aria-labelledby="qte-t">
+      <div className="intro-card qte-card">
+        <small>🤖 {bot.name} · {job}</small>
+        <h2 id="qte-t">{res === 'hit' ? '🎯 Tam isabet!' : res === 'miss' ? `😬 Kaçtı! −${PEN} dk` : 'Robotu yönlendir!'}</h2>
+        <p>İmleç <b>yeşil bölgedeyken</b> bas. Kaçırırsan robot {PEN} dk fazla uğraşır.</p>
+        <div className={`qte-track ${res || ''}`} aria-hidden="true">
+          <span className="qte-zone" />
+          <span className="qte-mark" style={{ left: `${pos * 100}%` }} />
+        </div>
+        <button className="btn qte-btn" onClick={press} autoFocus disabled={!!res}>🔧 ŞİMDİ! <small>(Boşluk)</small></button>
+      </div>
+    </div>
+  );
+}
+
 export default function App({ data: baseData }) {
   const [scn, setScn] = useState(null); // null = veri setindeki standart görev
   const data = useMemo(() => scenarioData(baseData, scn), [baseData, scn]);
@@ -300,6 +346,10 @@ export default function App({ data: baseData }) {
   const [lastDiag, setLastDiag] = useState(null);
   const [busyBot, setBusyBot] = useState(null);
   const [memory, setMemory] = useState(null); // easter egg: açık anı
+  const [howto, setHowto] = useState(true); // ilk açılışta 10 saniyelik "amacın ne" kartı
+  const [qte, setQte] = useState(null); // tamir mini oyunu: { botId }
+  const [left, setLeft] = useState(THINK); // gerçek zamanlı karar süresi (sn)
+  const [toast, setToast] = useState(null);
   const memIdx = useRef(0);
   const worldBox = useRef(null);
   const world = useRef(null);
@@ -356,24 +406,66 @@ export default function App({ data: baseData }) {
   const diagKey = !task || locked ? null
     : task === 'scan' && diag.triage !== 'ok' ? 'triage'
     : DIAGS[task] && diag[task] !== 'ok' ? task : null;
+  const penalize = (s, min) => ({ ...s, elapsed: s.elapsed + min, oxygen: s.oxygen - min * oxygenRate(data, s) });
+  const say = (min, why, r) => {
+    setToast({ text: `−${min} dk · −${min * r} oksijen`, why, k: Date.now() });
+    setLog((l) => [{ time: clock.time, ok: false, text: `${why}: ${min} dk kaybedildi` }, ...l]);
+  };
+  // hata ya da kararsızlık gerçek kaynak yer; zaman geri alınamaz
+  function waste(min, why) {
+    say(min, why, rate);
+    setState((s) => penalize(s, min));
+    setPast([]);
+  }
   const answer = (key, id) => {
     const ok = id === DIAGS[key].ok(data);
     setDiag((d) => ({ ...d, [key]: ok ? 'ok' : id }));
-    if (ok) setLastDiag(key); else setMistakes((m) => m + 1);
+    if (ok) setLastDiag(key); else { setMistakes((m) => m + 1); waste(PEN, 'Yanlış teşhis'); }
   };
+
+  // ---- gerçek zamanlı baskı: her karar için THINK saniye ----
+  const thinking = phase === 'play' && !intro && !howto && !busy && !memory && !showLog && !dead && !qte;
+  const decisionKey = `${stage?.id}|${task}|${diagKey}|${mustChoose}|${askComms}|${state.history.length}|${lifeChoice}`;
+  useEffect(() => { setLeft(THINK); }, [decisionKey]);
+  useEffect(() => {
+    if (!thinking) return;
+    const t = setInterval(() => setLeft((l) => l - 1), 1000);
+    return () => clearInterval(t);
+  }, [thinking]);
+  useEffect(() => {
+    if (left > 0 || !thinking) return;
+    waste(PEN, 'Karar gecikti');
+    setLeft(THINK);
+  }, [left, thinking]);
+  useEffect(() => {
+    if (!toast) return;
+    const t = setTimeout(() => setToast(null), 2600);
+    return () => clearTimeout(t);
+  }, [toast]);
   const stepNo = required.reduce((n, s) => n + stageProgress(state, s), 0) + 1;
   const totalSteps = required.reduce((n, s) => n + s.tasks.length, 0);
 
-  async function run(botId) {
-    if (!action || busy) return;
+  function run(botId) {
+    if (!action || busy || qte) return;
     const bot = getBot(data, botId);
     const r = apply(data, state, { bot_id: botId, action_id: action.id });
     if (!r.ok) {
       setFeedback({ type: 'err', title: 'Bu robot bu işi yapamaz', lines: r.reasons });
       setMistakes((m) => m + 1);
       setLog((l) => [{ time: clock.time, ok: false, text: `${bot.name} → ${action.name}: ${r.reasons[0]}` }, ...l]);
+      waste(PEN, 'Yanlış robot');
       return;
     }
+    setFeedback(null);
+    setQte({ botId });
+  }
+
+  async function finishRun(botId, hit) {
+    setQte(null);
+    const bot = getBot(data, botId);
+    const r = apply(data, state, { bot_id: botId, action_id: action.id });
+    if (!r.ok) return;
+    if (!hit) { r.state = penalize(r.state, PEN); say(PEN, 'Robot ayarı kaçtı', oxygenRate(data, state)); setMistakes((m) => m + 1); }
     const c = costOf(data, state, action);
     const fixed = Object.entries(action.module_updates).filter(([, s]) => s === 'nominal').map(([k]) => getModule(data, k).name);
     setPast((p) => [...p, { state, lifeChoice, commsAnswer }]);
@@ -391,7 +483,7 @@ export default function App({ data: baseData }) {
     }
     setBusy(false);
     setStageSel(stage && !stageDone(r.state, stage) ? stage.id : null);
-    setFeedback({ type: 'ok', title: action.id === 'scan' ? CAUSE.done : DONE_TEXT[action.id], lines: [`${bot.name} işi ${c.duration} dakikada bitirdi, Noel Baba da alet taşıdı.`] });
+    setFeedback({ type: 'ok', title: action.id === 'scan' ? CAUSE.done : DONE_TEXT[action.id], lines: [hit ? `🎯 Tam isabet! ${bot.name} işi ${c.duration} dakikada bitirdi.` : `${bot.name} ayarı tutturamadı, iş ${c.duration + PEN} dakika sürdü.`] });
   }
 
   function undo() {
@@ -409,7 +501,7 @@ export default function App({ data: baseData }) {
     stopMusic();
     world.current?.reset();
     setState(fresh); setPast([]); setStageSel(null); setLifeChoice(null); setCommsAnswer(null);
-    setFeedback(null); setBusy(false); setPhase('play'); setLog([]); setMistakes(0); setDiag({});
+    setFeedback(null); setBusy(false); setPhase('play'); setLog([]); setMistakes(0); setDiag({}); setQte(null); setLeft(THINK); setToast(null);
   }
 
   function newMission() {
@@ -566,7 +658,7 @@ export default function App({ data: baseData }) {
                       <button key={id} className={`btn ghost dark ${wrong === id ? 'wrong' : ''}`} onClick={() => answer(diagKey, id)}>{label}</button>
                     ))}
                   </div>
-                  {wrong && <p className="diag-no" role="alert">{D.why?.[wrong] || 'Kayıt bunu söylemiyor, bir daha oku.'} Hiçbir şey harcanmadı.</p>}
+                  {wrong && <p className="diag-no" role="alert">{D.why?.[wrong] || 'Kayıt bunu söylemiyor, bir daha oku.'} <b>{PEN} dk kaybettin.</b></p>}
                 </div>
               );
             })() : action && (
@@ -615,7 +707,7 @@ export default function App({ data: baseData }) {
           <div className={`feedback ${feedback.type}`} role={feedback.type === 'err' ? 'alert' : 'status'}>
             <b>{feedback.title}</b>
             {feedback.lines.map((l, i) => <div key={i}>{l}</div>)}
-            {feedback.type === 'err' && <div className="calm">Hiçbir şey harcanmadı, tekrar dene.</div>}
+            {feedback.type === 'err' && <div className="calm">Yanlış seçim {PEN} dk yedi, tekrar dene.</div>}
           </div>
         )}
       </div>
@@ -660,6 +752,12 @@ export default function App({ data: baseData }) {
       </header>
 
       <aside className="side">
+        {phase === 'play' && !busy && (
+          <div className={`goal-strip ${left <= 8 && thinking ? 'hurry' : ''}`} role="timer" aria-live="off">
+            <span>🎯 Oksijen bitmeden onar ve kalk</span>
+            <span className="think"><span className="think-bar"><span style={{ width: `${(Math.max(left, 0) / THINK) * 100}%` }} /></span>⏳ {Math.max(left, 0)} sn</span>
+          </div>
+        )}
         {card}
         {!busy && (
           <div className="row small-actions icons">
@@ -747,6 +845,22 @@ export default function App({ data: baseData }) {
               {log.map((e, i) => <li key={i} className={e.ok ? '' : 'bad'}><time>{e.time}</time> {e.text}</li>)}
               {[...data.event_logs].reverse().map((e) => <li key={e.id} className={`old sev-${e.severity}`}><time>{e.timestamp.slice(11, 16)}</time> {e.message}</li>)}
             </ul>
+          </div>
+        </div>
+      )}
+      {toast && <div className="toast" key={toast.k} role="alert"><b>{toast.text}</b><span>{toast.why}</span></div>}
+      {qte && action && <Qte bot={getBot(data, qte.botId)} job={action.name} onDone={(hit) => finishRun(qte.botId, hit)} />}
+      {howto && !intro && phase === 'play' && (
+        <div className="intro" role="dialog" aria-modal="true" aria-labelledby="how-t">
+          <div className="intro-card howto">
+            <h2 id="how-t">🎯 Amacın: ekibi eve getir</h2>
+            <p>Oksijen bitmeden <b>4 arızayı onar</b> ve roketi kaldır.</p>
+            <ol>
+              <li>🔍 Kaydı oku, <b>arızayı teşhis et</b></li>
+              <li>🤖 Doğru robotu seç, <b>yeşil bölgede bas</b></li>
+              <li>⏳ <b>Acele et:</b> her hata ve her {THINK} sn kararsızlık {PEN} dk oksijen yer</li>
+            </ol>
+            <button className="btn" onClick={() => setHowto(false)} autoFocus>Başla! 🚀</button>
           </div>
         </div>
       )}
