@@ -539,6 +539,12 @@ export default function App({ data: baseData }) {
     reset(createInitialState(scenarioData(baseData, next)));
   }
 
+  function easyMission() {
+    if (busy) return;
+    setScn(null);
+    reset(createInitialState(scenarioData(baseData, null)));
+  }
+
   async function doLaunch() {
     const r = launch(data, state);
     if (!r.ok) { setFeedback({ type: 'err', title: 'Kalkış izni yok', lines: r.checks.filter((c) => !c.ok).map((c) => c.label) }); return; }
@@ -794,7 +800,8 @@ export default function App({ data: baseData }) {
             {[
               ['↶', 'Geri al', undo, !past.length],
               ['⟲', 'Baştan', () => reset(), false],
-              ['🎲', 'Yeni görev', newMission, false],
+              ['🎲', scn ? 'Yeni zor görev' : 'Zor moda geç', newMission, false],
+              ...(scn ? [['🏠', 'Kolay moda dön', easyMission, false]] : []),
               ['📋', 'Sensörler', () => setShowLog(true), false],
               ['🎬', 'Film', () => setIntro(true), false],
             ].map(([ic, label, fn, dis]) => (
