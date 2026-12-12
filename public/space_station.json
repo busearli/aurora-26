@@ -1,0 +1,713 @@
+{
+  "meta": {
+    "dataset": "Jingle Web Jam - Aurora-26",
+    "version": "1.0.0",
+    "as_of": "2026-12-24T22:00:00Z",
+    "locale": "tr-TR",
+    "fictional": true
+  },
+  "mission": {
+    "id": "mission_001",
+    "station": "Aurora-26",
+    "ai_core": "NOVA",
+    "crew_count": 4,
+    "arrival_deadline": "2026-12-25T06:00:00Z",
+    "return_duration_min": 120,
+    "departure_deadline_min": 360,
+    "elapsed_min": 0,
+    "capsule_status": "ready",
+    "departed": false
+  },
+  "crew": [
+    {
+      "id": "crew_01",
+      "name": "Deniz Ayaz",
+      "role": "Commander",
+      "status": "safe",
+      "family_message": "Bu Noel birlikte olacağız."
+    },
+    {
+      "id": "crew_02",
+      "name": "Ece Yıldız",
+      "role": "Systems Engineer",
+      "status": "safe",
+      "family_message": "Ağacın ışıklarını benim için açık bırakın."
+    },
+    {
+      "id": "crew_03",
+      "name": "Mert Kaya",
+      "role": "Flight Engineer",
+      "status": "safe",
+      "family_message": "Sıcak çikolatayı özledim."
+    },
+    {
+      "id": "crew_04",
+      "name": "Selin Aras",
+      "role": "Research Specialist",
+      "status": "safe",
+      "family_message": "Eve döndüğümde anlatacak çok şeyim var."
+    }
+  ],
+  "resources": {
+    "energy_units": 220,
+    "oxygen_units": 460,
+    "oxygen_rate_faulted_per_min": 2,
+    "oxygen_rate_restored_per_min": 1,
+    "minimum_energy_at_departure": 30,
+    "minimum_oxygen_at_departure": 60
+  },
+  "inventory": [
+    {
+      "id": "part_fuse",
+      "name": "Güç sigortası",
+      "quantity": 1
+    },
+    {
+      "id": "part_filter",
+      "name": "CO₂ filtresi",
+      "quantity": 1
+    },
+    {
+      "id": "part_seal",
+      "name": "Valf contası",
+      "quantity": 1
+    },
+    {
+      "id": "part_board",
+      "name": "Kontrol kartı",
+      "quantity": 1
+    },
+    {
+      "id": "part_cable",
+      "name": "Veri kablosu",
+      "quantity": 1
+    }
+  ],
+  "modules": [
+    {
+      "id": "power",
+      "name": "Güç dağıtımı",
+      "status": "critical",
+      "health_percent": 32,
+      "metric": "bus_voltage",
+      "reading": 19,
+      "nominal_reading": 28,
+      "unit": "V"
+    },
+    {
+      "id": "life",
+      "name": "Yaşam destek",
+      "status": "critical",
+      "health_percent": 38,
+      "metric": "co2_index",
+      "reading": 8,
+      "nominal_reading": 3,
+      "unit": "index"
+    },
+    {
+      "id": "attitude",
+      "name": "Yönelim ve itki kontrolü",
+      "status": "critical",
+      "health_percent": 25,
+      "metric": "alignment_error",
+      "reading": 12,
+      "nominal_reading": 1,
+      "unit": "deg"
+    },
+    {
+      "id": "dock",
+      "name": "Kapsül ayrılış kilidi",
+      "status": "blocked",
+      "health_percent": 50,
+      "metric": "release_ready",
+      "reading": 0,
+      "nominal_reading": 1,
+      "unit": "boolean_01"
+    },
+    {
+      "id": "comms",
+      "name": "İletişim",
+      "status": "degraded",
+      "health_percent": 65,
+      "metric": "signal_quality",
+      "reading": 45,
+      "nominal_reading": 85,
+      "unit": "percent"
+    },
+    {
+      "id": "hab",
+      "name": "Yaşam alanı",
+      "status": "nominal",
+      "health_percent": 95,
+      "metric": "temperature",
+      "reading": 22,
+      "nominal_reading": 22,
+      "unit": "C"
+    }
+  ],
+  "bots": [
+    {
+      "id": "spark",
+      "name": "SPARK",
+      "battery_units": 60,
+      "skills": [
+        "electrical"
+      ],
+      "status": "idle"
+    },
+    {
+      "id": "patch",
+      "name": "PATCH",
+      "battery_units": 60,
+      "skills": [
+        "mechanical"
+      ],
+      "status": "idle"
+    },
+    {
+      "id": "scout",
+      "name": "SCOUT",
+      "battery_units": 50,
+      "skills": [
+        "diagnostic",
+        "calibration"
+      ],
+      "status": "idle"
+    }
+  ],
+  "telemetry": [
+    {
+      "id": "tel_power_0",
+      "timestamp": "2026-12-24T21:35:00Z",
+      "module_id": "power",
+      "metric": "bus_voltage",
+      "value": 28.0,
+      "unit": "V"
+    },
+    {
+      "id": "tel_power_1",
+      "timestamp": "2026-12-24T21:40:00Z",
+      "module_id": "power",
+      "metric": "bus_voltage",
+      "value": 26.2,
+      "unit": "V"
+    },
+    {
+      "id": "tel_power_2",
+      "timestamp": "2026-12-24T21:45:00Z",
+      "module_id": "power",
+      "metric": "bus_voltage",
+      "value": 24.4,
+      "unit": "V"
+    },
+    {
+      "id": "tel_power_3",
+      "timestamp": "2026-12-24T21:50:00Z",
+      "module_id": "power",
+      "metric": "bus_voltage",
+      "value": 22.6,
+      "unit": "V"
+    },
+    {
+      "id": "tel_power_4",
+      "timestamp": "2026-12-24T21:55:00Z",
+      "module_id": "power",
+      "metric": "bus_voltage",
+      "value": 20.8,
+      "unit": "V"
+    },
+    {
+      "id": "tel_power_5",
+      "timestamp": "2026-12-24T22:00:00Z",
+      "module_id": "power",
+      "metric": "bus_voltage",
+      "value": 19.0,
+      "unit": "V"
+    },
+    {
+      "id": "tel_life_0",
+      "timestamp": "2026-12-24T21:35:00Z",
+      "module_id": "life",
+      "metric": "co2_index",
+      "value": 3.0,
+      "unit": "index"
+    },
+    {
+      "id": "tel_life_1",
+      "timestamp": "2026-12-24T21:40:00Z",
+      "module_id": "life",
+      "metric": "co2_index",
+      "value": 4.0,
+      "unit": "index"
+    },
+    {
+      "id": "tel_life_2",
+      "timestamp": "2026-12-24T21:45:00Z",
+      "module_id": "life",
+      "metric": "co2_index",
+      "value": 5.0,
+      "unit": "index"
+    },
+    {
+      "id": "tel_life_3",
+      "timestamp": "2026-12-24T21:50:00Z",
+      "module_id": "life",
+      "metric": "co2_index",
+      "value": 6.0,
+      "unit": "index"
+    },
+    {
+      "id": "tel_life_4",
+      "timestamp": "2026-12-24T21:55:00Z",
+      "module_id": "life",
+      "metric": "co2_index",
+      "value": 7.0,
+      "unit": "index"
+    },
+    {
+      "id": "tel_life_5",
+      "timestamp": "2026-12-24T22:00:00Z",
+      "module_id": "life",
+      "metric": "co2_index",
+      "value": 8.0,
+      "unit": "index"
+    },
+    {
+      "id": "tel_attitude_0",
+      "timestamp": "2026-12-24T21:35:00Z",
+      "module_id": "attitude",
+      "metric": "alignment_error",
+      "value": 1.0,
+      "unit": "deg"
+    },
+    {
+      "id": "tel_attitude_1",
+      "timestamp": "2026-12-24T21:40:00Z",
+      "module_id": "attitude",
+      "metric": "alignment_error",
+      "value": 3.2,
+      "unit": "deg"
+    },
+    {
+      "id": "tel_attitude_2",
+      "timestamp": "2026-12-24T21:45:00Z",
+      "module_id": "attitude",
+      "metric": "alignment_error",
+      "value": 5.4,
+      "unit": "deg"
+    },
+    {
+      "id": "tel_attitude_3",
+      "timestamp": "2026-12-24T21:50:00Z",
+      "module_id": "attitude",
+      "metric": "alignment_error",
+      "value": 7.6,
+      "unit": "deg"
+    },
+    {
+      "id": "tel_attitude_4",
+      "timestamp": "2026-12-24T21:55:00Z",
+      "module_id": "attitude",
+      "metric": "alignment_error",
+      "value": 9.8,
+      "unit": "deg"
+    },
+    {
+      "id": "tel_attitude_5",
+      "timestamp": "2026-12-24T22:00:00Z",
+      "module_id": "attitude",
+      "metric": "alignment_error",
+      "value": 12.0,
+      "unit": "deg"
+    },
+    {
+      "id": "tel_dock_0",
+      "timestamp": "2026-12-24T21:35:00Z",
+      "module_id": "dock",
+      "metric": "release_ready",
+      "value": 1,
+      "unit": "boolean_01"
+    },
+    {
+      "id": "tel_dock_1",
+      "timestamp": "2026-12-24T21:40:00Z",
+      "module_id": "dock",
+      "metric": "release_ready",
+      "value": 1,
+      "unit": "boolean_01"
+    },
+    {
+      "id": "tel_dock_2",
+      "timestamp": "2026-12-24T21:45:00Z",
+      "module_id": "dock",
+      "metric": "release_ready",
+      "value": 1,
+      "unit": "boolean_01"
+    },
+    {
+      "id": "tel_dock_3",
+      "timestamp": "2026-12-24T21:50:00Z",
+      "module_id": "dock",
+      "metric": "release_ready",
+      "value": 0,
+      "unit": "boolean_01"
+    },
+    {
+      "id": "tel_dock_4",
+      "timestamp": "2026-12-24T21:55:00Z",
+      "module_id": "dock",
+      "metric": "release_ready",
+      "value": 0,
+      "unit": "boolean_01"
+    },
+    {
+      "id": "tel_dock_5",
+      "timestamp": "2026-12-24T22:00:00Z",
+      "module_id": "dock",
+      "metric": "release_ready",
+      "value": 0,
+      "unit": "boolean_01"
+    },
+    {
+      "id": "tel_comms_0",
+      "timestamp": "2026-12-24T21:35:00Z",
+      "module_id": "comms",
+      "metric": "signal_quality",
+      "value": 85.0,
+      "unit": "percent"
+    },
+    {
+      "id": "tel_comms_1",
+      "timestamp": "2026-12-24T21:40:00Z",
+      "module_id": "comms",
+      "metric": "signal_quality",
+      "value": 77.0,
+      "unit": "percent"
+    },
+    {
+      "id": "tel_comms_2",
+      "timestamp": "2026-12-24T21:45:00Z",
+      "module_id": "comms",
+      "metric": "signal_quality",
+      "value": 69.0,
+      "unit": "percent"
+    },
+    {
+      "id": "tel_comms_3",
+      "timestamp": "2026-12-24T21:50:00Z",
+      "module_id": "comms",
+      "metric": "signal_quality",
+      "value": 61.0,
+      "unit": "percent"
+    },
+    {
+      "id": "tel_comms_4",
+      "timestamp": "2026-12-24T21:55:00Z",
+      "module_id": "comms",
+      "metric": "signal_quality",
+      "value": 53.0,
+      "unit": "percent"
+    },
+    {
+      "id": "tel_comms_5",
+      "timestamp": "2026-12-24T22:00:00Z",
+      "module_id": "comms",
+      "metric": "signal_quality",
+      "value": 45.0,
+      "unit": "percent"
+    },
+    {
+      "id": "tel_hab_0",
+      "timestamp": "2026-12-24T21:35:00Z",
+      "module_id": "hab",
+      "metric": "temperature",
+      "value": 22.0,
+      "unit": "C"
+    },
+    {
+      "id": "tel_hab_1",
+      "timestamp": "2026-12-24T21:40:00Z",
+      "module_id": "hab",
+      "metric": "temperature",
+      "value": 22.0,
+      "unit": "C"
+    },
+    {
+      "id": "tel_hab_2",
+      "timestamp": "2026-12-24T21:45:00Z",
+      "module_id": "hab",
+      "metric": "temperature",
+      "value": 22.0,
+      "unit": "C"
+    },
+    {
+      "id": "tel_hab_3",
+      "timestamp": "2026-12-24T21:50:00Z",
+      "module_id": "hab",
+      "metric": "temperature",
+      "value": 22.0,
+      "unit": "C"
+    },
+    {
+      "id": "tel_hab_4",
+      "timestamp": "2026-12-24T21:55:00Z",
+      "module_id": "hab",
+      "metric": "temperature",
+      "value": 22.0,
+      "unit": "C"
+    },
+    {
+      "id": "tel_hab_5",
+      "timestamp": "2026-12-24T22:00:00Z",
+      "module_id": "hab",
+      "metric": "temperature",
+      "value": 22.0,
+      "unit": "C"
+    }
+  ],
+  "event_logs": [
+    {
+      "id": "log_01",
+      "timestamp": "2026-12-24T21:40:00Z",
+      "module_id": "power",
+      "severity": "critical",
+      "message": "Güç hattı voltajı düşüyor; sigorta bölmesi taranmalı."
+    },
+    {
+      "id": "log_02",
+      "timestamp": "2026-12-24T21:43:00Z",
+      "module_id": "life",
+      "severity": "warning",
+      "message": "CO₂ göstergesi yükseliyor; filtre verimi düştü."
+    },
+    {
+      "id": "log_03",
+      "timestamp": "2026-12-24T21:46:00Z",
+      "module_id": "attitude",
+      "severity": "critical",
+      "message": "Yönelim kontrol kartı yanıt vermiyor."
+    },
+    {
+      "id": "log_04",
+      "timestamp": "2026-12-24T21:49:00Z",
+      "module_id": "dock",
+      "severity": "warning",
+      "message": "Ayrılış izni yönelim doğrulamasını bekliyor."
+    },
+    {
+      "id": "log_05",
+      "timestamp": "2026-12-24T21:52:00Z",
+      "module_id": "comms",
+      "severity": "warning",
+      "message": "Paket kaybı artıyor; yerel kontrol aktif."
+    },
+    {
+      "id": "log_06",
+      "timestamp": "2026-12-24T21:55:00Z",
+      "module_id": "hab",
+      "severity": "info",
+      "message": "Mürettebat güvenli bölgede."
+    }
+  ],
+  "repair_actions": [
+    {
+      "id": "scan",
+      "name": "Güç hattını tara",
+      "module_id": "power",
+      "required_skill": "diagnostic",
+      "duration_min": 15,
+      "energy_cost": 8,
+      "battery_cost": 8,
+      "parts_required": {},
+      "depends_on": [],
+      "module_updates": {}
+    },
+    {
+      "id": "power_fix",
+      "name": "Sigortayı değiştir",
+      "module_id": "power",
+      "required_skill": "electrical",
+      "duration_min": 35,
+      "energy_cost": 25,
+      "battery_cost": 20,
+      "parts_required": {
+        "part_fuse": 1
+      },
+      "depends_on": [
+        "scan"
+      ],
+      "module_updates": {
+        "power": "nominal"
+      }
+    },
+    {
+      "id": "life_fast",
+      "name": "Filtreyi değiştir",
+      "module_id": "life",
+      "required_skill": "mechanical",
+      "duration_min": 30,
+      "energy_cost": 35,
+      "battery_cost": 18,
+      "parts_required": {
+        "part_filter": 1
+      },
+      "depends_on": [
+        "power_fix"
+      ],
+      "module_updates": {
+        "life": "nominal"
+      },
+      "exclusive_with": [
+        "life_eco"
+      ]
+    },
+    {
+      "id": "life_eco",
+      "name": "Filtreyi değiştir ve düşük güçte test et",
+      "module_id": "life",
+      "required_skill": "mechanical",
+      "duration_min": 55,
+      "energy_cost": 18,
+      "battery_cost": 25,
+      "parts_required": {
+        "part_filter": 1
+      },
+      "depends_on": [
+        "power_fix"
+      ],
+      "module_updates": {
+        "life": "nominal"
+      },
+      "exclusive_with": [
+        "life_fast"
+      ]
+    },
+    {
+      "id": "attitude_fix",
+      "name": "Kontrol kartını değiştir",
+      "module_id": "attitude",
+      "required_skill": "electrical",
+      "duration_min": 45,
+      "energy_cost": 40,
+      "battery_cost": 25,
+      "parts_required": {
+        "part_board": 1
+      },
+      "depends_on": [
+        "power_fix"
+      ],
+      "module_updates": {}
+    },
+    {
+      "id": "calibrate",
+      "name": "Yönelimi kalibre et",
+      "module_id": "attitude",
+      "required_skill": "calibration",
+      "duration_min": 25,
+      "energy_cost": 18,
+      "battery_cost": 15,
+      "parts_required": {},
+      "depends_on": [
+        "attitude_fix"
+      ],
+      "module_updates": {
+        "attitude": "nominal"
+      }
+    },
+    {
+      "id": "dock_fix",
+      "name": "Ayrılış kilidini açılmaya hazırla",
+      "module_id": "dock",
+      "required_skill": "mechanical",
+      "duration_min": 25,
+      "energy_cost": 16,
+      "battery_cost": 15,
+      "parts_required": {
+        "part_seal": 1
+      },
+      "depends_on": [
+        "calibrate"
+      ],
+      "module_updates": {
+        "dock": "nominal"
+      }
+    },
+    {
+      "id": "comms_fix",
+      "name": "İletişim kablosunu değiştir",
+      "module_id": "comms",
+      "required_skill": "electrical",
+      "duration_min": 20,
+      "energy_cost": 12,
+      "battery_cost": 10,
+      "parts_required": {
+        "part_cable": 1
+      },
+      "depends_on": [
+        "power_fix"
+      ],
+      "module_updates": {
+        "comms": "nominal"
+      }
+    },
+    {
+      "id": "verify",
+      "name": "Dönüş kontrol listesini doğrula",
+      "module_id": "dock",
+      "required_skill": "diagnostic",
+      "duration_min": 15,
+      "energy_cost": 8,
+      "battery_cost": 10,
+      "parts_required": {},
+      "depends_on": [
+        "dock_fix"
+      ],
+      "module_updates": {},
+      "required_nominal_modules": [
+        "power",
+        "life",
+        "attitude",
+        "dock"
+      ]
+    }
+  ],
+  "launch_requirements": {
+    "required_module_ids": [
+      "power",
+      "life",
+      "attitude",
+      "dock"
+    ],
+    "required_completed_action_ids": [
+      "verify"
+    ],
+    "crew_status": "safe"
+  },
+  "nova_messages": [
+    {
+      "id": "nova_01",
+      "message": "Güç hattındaki anormallik diğer modülleri etkiliyor. Önce kayıtları karşılaştırın."
+    },
+    {
+      "id": "nova_02",
+      "message": "Yaşam destek onarımından önce oksijen tüketimi daha yüksek. Süre ve enerji arasında seçim yapmanız gerekebilir."
+    },
+    {
+      "id": "nova_03",
+      "message": "İletişim onarımı faydalı ancak kapsül ayrılışı için zorunlu değil."
+    }
+  ],
+  "simulation_rules": {
+    "execution": "sequential",
+    "invalid_action_effect": "none",
+    "repeat_action_allowed": false,
+    "recharge_allowed": false,
+    "oxygen_rate_switch": "after_life_restored",
+    "time_unit": "minute",
+    "resource_units": "fictional abstract units"
+  },
+  "initial_state": {
+    "completed_action_ids": [],
+    "crew_status": "safe"
+  }
+}
