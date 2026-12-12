@@ -312,8 +312,8 @@ function Qte({ bot, job, hard, onDone }) {
     <div className="intro qte" role="dialog" aria-modal="true" aria-labelledby="qte-t">
       <div className="intro-card qte-card">
         <small>🤖 {bot.name} · {job}</small>
-        <h2 id="qte-t">{res === 'hit' ? '🎯 Tam isabet!' : res === 'miss' ? (hard ? '💥 Kaçtı!' : '😬 Kaçtı! Tekrar dene') : 'Robotu yönlendir!'}</h2>
-        <p>İmleç <b>yeşil bölgedeyken</b> bas. {hard ? <b>Kaçırırsan roket düşer, görev biter!</b> : 'Kaçırırsan tekrar denersin, hata sayılır.'}</p>
+        <h2 id="qte-t">{res === 'hit' ? '🎯 Tam isabet!' : res === 'miss' ? '💥 Kaçtı!' : 'Robotu yönlendir!'}</h2>
+        <p>İmleç <b>yeşil bölgedeyken</b> bas. <b>Kaçırırsan roket düşer, oyun baştan başlar!</b></p>
         <div className={`qte-track ${res || ''}`} aria-hidden="true">
           <span className="qte-zone" />
           <span className="qte-mark" style={{ left: `${pos * 100}%` }} />
@@ -440,6 +440,12 @@ export default function App({ data: baseData }) {
       .then(() => { setFalling(false); setFail({ kind: 'dead', reason: dead }); });
   }, [dead, busy, phase, fail, falling, intro]);
   const closeFail = () => { world.current?.recover(); setFail(null); };
+  // yeşil kaçırılınca düşen roketten sonra oyun kendiliğinden baştan başlar
+  useEffect(() => {
+    if (fail?.kind !== 'qte') return;
+    const t = setTimeout(() => { world.current?.recover(); reset(); }, 4500);
+    return () => clearTimeout(t);
+  }, [fail]);
   const decisionKey = `${stage?.id}|${task}|${diagKey}|${mustChoose}|${askComms}|${state.history.length}|${lifeChoice}`;
   useEffect(() => { setLeft(THINK); }, [decisionKey]);
   useEffect(() => {
@@ -482,7 +488,6 @@ export default function App({ data: baseData }) {
     if (!r.ok) return;
     if (!hit) {
       setMistakes((m) => m + 1);
-      if (!hard) { say(PEN, 'Robot ayarı kaçtı', 0); setQte({ botId, n: Date.now() }); return; } // standart görev: yeşili tutturana kadar tekrar
       setFalling(true);
       if (world.current) await world.current.crash(`Ho ho... ${bot.name} ayarı kaçırdı! Düşüyoruz!`);
       setFalling(false);
@@ -524,7 +529,7 @@ export default function App({ data: baseData }) {
     stopMusic();
     world.current?.reset();
     setState(fresh); setPast([]); setStageSel(null); setLifeChoice(null); setCommsAnswer(null);
-    setFeedback(null); setBusy(false); setPhase('play'); setLog([]); setMistakes(0); setDiag({}); setQte(null); setLeft(THINK); setToast(null); setFail(null); setFalling(false);
+    setFeedback(null); setBusy(false); setPhase('play'); setLog([]); setMistakes(0); setDiag({}); setQte(null); setLeft(THINK); setToast(null); setFail(null); setFalling(false); setLastDiag(null);
   }
 
   function newMission() {
@@ -882,7 +887,7 @@ export default function App({ data: baseData }) {
             <p>Oksijen bitmeden <b>4 arızayı onar</b> ve roketi kaldır.</p>
             <ol>
               <li>🔍 Kaydı oku, <b>arızayı teşhis et</b></li>
-              <li>🤖 Doğru robotu seç, <b>yeşil bölgede bas</b></li>
+              <li>🤖 Doğru robotu seç, <b>yeşil bölgede bas</b> (kaçırırsan roket düşer!)</li>
               <li>⏳ <b>Acele et:</b> her hata ve her {THINK} sn kararsızlık {hard ? `${PEN} dk oksijen yer` : 'puanını düşürür'}</li>
             </ol>
             <button className="btn" onClick={() => { setHowto(false); stopMusic(); }} autoFocus>Başla! 🚀</button>
@@ -912,7 +917,7 @@ export default function App({ data: baseData }) {
             <p className="tip">💡 {FAIL_TIPS[state.history.length % FAIL_TIPS.length]}</p>
             <div className="row">
               {fail.kind === 'qte'
-                ? <button className="btn" onClick={closeFail}>🔧 Tamire tekrar dene</button>
+                ? <p className="tip">⏳ Oyun birkaç saniye içinde baştan başlıyor…</p>
                 : <button className="btn" onClick={() => { closeFail(); undo(); }} disabled={!past.length}>↶ Son adımı geri al</button>}
               <button className="btn ghost dark" onClick={() => reset()}>⟲ Baştan başla</button>
             </div>
