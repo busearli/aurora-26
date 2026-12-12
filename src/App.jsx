@@ -238,7 +238,7 @@ function Spark({ data, state, moduleId }) {
       <span>Sensör geçmişi (21:35 → şimdi)</span>
       <svg viewBox={`0 0 ${w} ${h}`} width="100%" height={h} role="img" aria-label={`${mod.metric} değerleri: ${vals.join(', ')}`}>
         <line x1="0" x2={w} y1={y(mod.nominal_reading)} y2={y(mod.nominal_reading)} stroke="#2f9e44" strokeDasharray="4 4" />
-        <text x={w - 4} y={y(mod.nominal_reading) - 4} textAnchor="end" fontSize="10" fill="#2f9e44">olması gereken</text>
+        <text x={w - 4} y={y(mod.nominal_reading) < 16 ? y(mod.nominal_reading) + 12 : y(mod.nominal_reading) - 4} textAnchor="end" fontSize="10" fill="#2f9e44">olması gereken</text>
         <polyline points={pts} fill="none" stroke={ok ? '#2f9e44' : '#e2312b'} strokeWidth="3" strokeLinejoin="round" />
         {vals.map((v, i) => <circle key={i} cx={(i / (vals.length - 1)) * (w - 10) + 5} cy={y(v)} r={i === vals.length - 1 ? 5 : 3} fill={ok ? '#2f9e44' : '#e2312b'} />)}
       </svg>

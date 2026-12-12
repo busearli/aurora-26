@@ -44,7 +44,7 @@ button:focus-visible { outline: 4px solid var(--yellow); outline-offset: 3px; }
 .meter.bad { border-color: #ff6b6b; background: #4a0f1a; }
 
 /* sağdaki karar sütunu */
-.side { position: fixed; z-index: 6; top: 100px; right: 16px; bottom: 16px; width: min(440px, 34vw); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 2px 4px 8px; scrollbar-width: thin; transition: opacity .4s, transform .4s; }
+.side { position: fixed; z-index: 6; top: 128px; right: 16px; bottom: 16px; width: min(440px, 34vw); overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 2px 4px 8px; scrollbar-width: thin; transition: opacity .4s, transform .4s; }
 .is-busy .side { transform: translateX(10px); }
 .is-busy .side .card:not(.busy-card) { display: none; }
 
