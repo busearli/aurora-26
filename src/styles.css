@@ -450,3 +450,7 @@ details.more p { margin: 8px 0 0; line-height: 1.45; }
 .qte-btn small { font-size: 13px; opacity: .8; }
 .intro-card.howto ol { text-align: left; }
 @media (prefers-reduced-motion: reduce) { .goal-strip.hurry, .toast { animation: none; } }
+/* her aşamada görünen ses düğmesi */
+.mute-fab { position: fixed; z-index: 200; left: 16px; bottom: 132px; width: 48px; height: 48px; border-radius: 50%; border: 3px solid #fff; background: #1d2a7a; color: #fff; font-size: 22px; cursor: pointer; box-shadow: 0 4px 0 #0b1240; }
+.mute-fab:hover { transform: scale(1.08); }
+@media (max-width: 760px) { .mute-fab { top: 12px; bottom: auto; left: auto; right: 12px; width: 40px; height: 40px; font-size: 18px; } }

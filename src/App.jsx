@@ -797,7 +797,6 @@ export default function App({ data: baseData }) {
               ['🎲', 'Yeni görev', newMission, false],
               ['📋', 'Sensörler', () => setShowLog(true), false],
               ['🎬', 'Film', () => setIntro(true), false],
-              [muted ? '🔇' : '🔊', muted ? 'Ses kapalı' : 'Ses', () => { setMuted(!muted); setMutedState(!muted); }, false],
             ].map(([ic, label, fn, dis]) => (
               <div className="icon-wrap" key={label}>
                 <button className="btn ghost" onClick={fn} disabled={dis} aria-label={label} title={label}>{ic}</button>
@@ -878,6 +877,7 @@ export default function App({ data: baseData }) {
           </div>
         </div>
       )}
+      <button className="mute-fab" onClick={() => { setMuted(!muted); setMutedState(!muted); }} aria-label={muted ? 'Sesi aç' : 'Sesi kapat'} aria-pressed={muted} title={muted ? 'Sesi aç' : 'Sesi kapat'}>{muted ? '🔇' : '🔊'}</button>
       {toast && <div className="toast" key={toast.k} role="alert"><b>{toast.text}</b><span>{toast.why}</span></div>}
       {qte && action && <Qte key={qte.n || 0} bot={getBot(data, qte.botId)} job={action.name} hard={hard} onDone={(hit) => finishRun(qte.botId, hit)} />}
       {howto && !intro && phase === 'play' && (
