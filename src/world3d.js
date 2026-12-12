@@ -190,7 +190,7 @@ export class World {
       for (let i = 0; i < 9; i++) {
         const p = curve.getPoint((i + 0.5) / 9);
         const obj = i % 3 === 2 ? this.makeBall() : this.makeGift(GIFT_COLORS[(i + ci) % 6], 0.9);
-        obj.position.set(p.x + (Math.random() - 0.5) * 1.5, p.y + (Math.random() - 0.5) * 1.5, p.z + 2.6);
+        obj.position.set(p.x + (Math.random() - 0.5) * 1.5, p.y + (Math.random() - 0.5) * 1.5, p.z + 4.4); // bandın önünde dursun, içine gömülmesin
         obj.scale.setScalar(1.6);
         obj.userData.spin = (Math.random() - 0.5) * 0.8;
         s.add(obj);
