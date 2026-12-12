@@ -24,8 +24,8 @@ function makeScenario() {
   return {
     id: 1000 + Math.floor(Math.random() * 9000),
     cause: keys[Math.floor(Math.random() * keys.length)],
-    dO: [0, 40, 70, 100][Math.floor(Math.random() * 4)],
-    dE: [0, 10, 20, 30][Math.floor(Math.random() * 4)],
+    dO: [0, 40, 70, 100, 120][Math.floor(Math.random() * 5)],
+    dE: [0, 10, 20, 30, 40][Math.floor(Math.random() * 5)],
   };
 }
 function scenarioData(base, scn) {
@@ -38,6 +38,57 @@ function scenarioData(base, scn) {
   d.repair_actions.find((a) => a.id === 'power_fix').name = CAUSES[scn.cause].fix;
   return d;
 }
+
+// Her arızanın ilk adımından önce oyuncu kayda bakarak teşhis koyar.
+// Doğru cevap veri setindeki olay kaydında yazar; yanlış cevap kaynak harcamaz, hata sayılır.
+const logOf = (d, mod) => d.event_logs.find((e) => e.module_id === mod);
+const DIAGS = {
+  triage: {
+    q: '🚨 Önceliklendirme: Hangi arızayla başlamalıyız?',
+    log: () => null,
+    hint: 'Diğer tamirlerin hangisine bağlı olduğuna bak.',
+    opts: [['power', '⚡ Güç'], ['life', '💨 Hava'], ['attitude', '🧭 Yön'], ['dock', '🔒 Kilit']],
+    ok: () => 'power',
+    why: { life: 'Hava filtresi güç olmadan çalışmaz (önce sigorta değişmeli).', attitude: 'Yön kartı da güç bekliyor.', dock: 'Kilit, yön ayarını bekliyor; zincirin en sonunda.' },
+    good: 'Doğru: hava, yön ve telsiz tamirlerinin hepsi gücü bekliyor. Önce güç!',
+  },
+  scan: {
+    q: '🔍 Teşhis: SCOUT nereyi taramalı?',
+    log: (d) => logOf(d, 'power'),
+    opts: Object.entries(CAUSES).map(([id, c]) => [id, c.label]),
+    ok: (d) => d.scenario.cause,
+    good: () => `Doğru teşhis: ${CAUSE.label.slice(CAUSE.label.indexOf(' ') + 1).toLocaleLowerCase('tr')} taranacak.`,
+  },
+  life: {
+    q: '🔍 Teşhis: Havadaki sorunun kaynağı ne?',
+    log: (d) => logOf(d, 'life'),
+    opts: [['tank', '🧯 Oksijen tankı sızdırıyor'], ['filter', '🌀 CO₂ filtresi tıkandı'], ['heater', '🌡️ Isıtıcı bozuldu']],
+    ok: () => 'filter',
+    good: 'Doğru: CO₂ yükseliyor ve filtre verimi düşmüş. Filtre değişecek.',
+  },
+  attitude_fix: {
+    q: '🔍 Teşhis: Roket neden yana kaydı?',
+    log: (d) => logOf(d, 'attitude'),
+    opts: [['fuel', '🚀 İtici yakıtı bitti'], ['compass', '🧭 Yön sensörü kirlendi'], ['card', '💾 Kontrol kartı cevap vermiyor']],
+    ok: () => 'card',
+    good: 'Doğru: kontrol kartı yanıt vermiyor. Kart değişecek, sonra ayar yapılacak.',
+  },
+  dock_fix: {
+    q: '🔍 Teşhis: Kilit neden açılmıyordu?',
+    log: (d) => logOf(d, 'dock'),
+    opts: [['rust', '🔩 Kilit mekanizması sıkıştı'], ['wait', '⏳ Yön doğrulamasını bekliyordu'], ['code', '🔐 Kilit şifresi hatalı']],
+    ok: () => 'wait',
+    good: 'Doğru: kilit yön doğrulamasını bekliyordu. Yön tamam, şimdi açılabilir.',
+  },
+  comms_fix: {
+    q: '🔍 Teşhis: Telsizde sorun nerede?',
+    log: (d) => logOf(d, 'comms'),
+    opts: [['antenna', '📡 Anten kırılmış'], ['cable', '🔌 İletişim kablosu hasarlı'], ['speaker', '🔊 Hoparlör bozuk']],
+    ok: () => 'cable',
+    hint: 'Paket kaybı, verinin yolda kaybolduğunu gösterir.',
+    good: 'Doğru: paket kaybı hattın, yani kablonun hasarlı olduğunu gösteriyor.',
+  },
+};
 
 // Paneldeki parçalar = aşamalar
 const STAGES = [
@@ -231,8 +282,9 @@ export default function App({ data: baseData }) {
   const [phase, setPhase] = useState('play');
   const [log, setLog] = useState([]);
   const [showLog, setShowLog] = useState(false);
-  const [diag, setDiag] = useState(null); // tarama teşhis sorusu: null | 'ok' | yanlış seçim
+  const [diag, setDiag] = useState({}); // teşhis cevapları: { [soru]: 'ok' | yanlış seçim }
   const [mistakes, setMistakes] = useState(0);
+  const [lastDiag, setLastDiag] = useState(null);
   const worldBox = useRef(null);
   const world = useRef(null);
 
@@ -284,6 +336,14 @@ export default function App({ data: baseData }) {
   const actionId = task === 'life' ? lifeChoice : task;
   const action = actionId ? getAction(data, actionId) : null;
   const locked = stage ? lockReason(data, state, stage) : null;
+  const diagKey = !task || locked ? null
+    : task === 'scan' && diag.triage !== 'ok' ? 'triage'
+    : DIAGS[task] && diag[task] !== 'ok' ? task : null;
+  const answer = (key, id) => {
+    const ok = id === DIAGS[key].ok(data);
+    setDiag((d) => ({ ...d, [key]: ok ? 'ok' : id }));
+    if (ok) setLastDiag(key); else setMistakes((m) => m + 1);
+  };
   const stepNo = required.reduce((n, s) => n + stageProgress(state, s), 0) + 1;
   const totalSteps = required.reduce((n, s) => n + s.tasks.length, 0);
 
@@ -331,7 +391,7 @@ export default function App({ data: baseData }) {
     stopMusic();
     world.current?.reset();
     setState(fresh); setPast([]); setStageSel(null); setLifeChoice(null); setCommsAnswer(null);
-    setFeedback(null); setBusy(false); setPhase('play'); setLog([]); setMistakes(0); setDiag(null);
+    setFeedback(null); setBusy(false); setPhase('play'); setLog([]); setMistakes(0); setDiag({});
   }
 
   function newMission() {
@@ -384,6 +444,12 @@ export default function App({ data: baseData }) {
           <button className="choice" onClick={() => setCommsAnswer('yes')}>
             <b>📡 Evet, tamir et</b>
             <span>+{c.duration} dk · −{c.energy} enerji · −{c.oxygen} oksijen</span>
+            {(() => {
+              const e = state.energy - c.energy, o = state.oxygen - c.oxygen;
+              const r = data.resources;
+              const ok = e >= r.minimum_energy_at_departure && o >= r.minimum_oxygen_at_departure;
+              return <span className={`end ${ok ? 'good' : 'bad'}`}>Kalkışta kalır: <b>{e}</b> enerji · <b>{o}</b> oksijen{ok ? '' : ` ⚠ en az ${r.minimum_energy_at_departure} enerji / ${r.minimum_oxygen_at_departure} oksijen gerekir, kalkamazsın!`}</span>;
+            })()}
             <small>Mürettebat inişte aileleriyle <b>canlı görüntülü</b> konuşur.</small>
           </button>
           <button className="choice" onClick={() => setCommsAnswer('no')}>
@@ -439,7 +505,7 @@ export default function App({ data: baseData }) {
           <div className="feedback err"><b>Bu parça şimdilik kilitli</b><div>{locked}</div></div>
         ) : (
           <>
-            {task === 'life' && (
+            {task === 'life' && !diagKey && (
               <>
                 <h3>Nasıl tamir edelim? <small>(senin kararın)</small></h3>
                 <div className="choices">
@@ -459,20 +525,28 @@ export default function App({ data: baseData }) {
               </>
             )}
 
-            {action && task === 'scan' && diag !== 'ok' ? (
-              <div className="diag">
-                <h3>🔍 Teşhis: SCOUT nereyi taramalı?</h3>
-                <p className="log-line"><time>21:40</time> {data.event_logs.find((e) => e.module_id === 'power').message}</p>
-                <div className="diag-opts">
-                  {Object.entries(CAUSES).map(([id, c]) => (
-                    <button key={id} className={`btn ghost dark ${diag === id ? 'wrong' : ''}`} onClick={() => { const ok = id === data.scenario.cause; setDiag(ok ? 'ok' : id); if (!ok) setMistakes((m) => m + 1); }}>{c.label}</button>
-                  ))}
+            {lastDiag && lastDiag !== diagKey && (lastDiag === task || (lastDiag === 'triage' && task === 'scan')) && (
+              <p className="diag-ok">✓ {typeof DIAGS[lastDiag].good === 'function' ? DIAGS[lastDiag].good() : DIAGS[lastDiag].good}</p>
+            )}
+            {diagKey ? (() => {
+              const D = DIAGS[diagKey];
+              const lg = D.log(data);
+              const wrong = diag[diagKey] && diag[diagKey] !== 'ok' ? diag[diagKey] : null;
+              return (
+                <div className="diag">
+                  <h3>{D.q}</h3>
+                  {lg && <p className="log-line"><time>{lg.timestamp.slice(11, 16)}</time> {lg.message}</p>}
+                  {D.hint && <p className="diag-hint">💡 {D.hint}</p>}
+                  <div className="diag-opts">
+                    {D.opts.map(([id, label]) => (
+                      <button key={id} className={`btn ghost dark ${wrong === id ? 'wrong' : ''}`} onClick={() => answer(diagKey, id)}>{label}</button>
+                    ))}
+                  </div>
+                  {wrong && <p className="diag-no" role="alert">{D.why?.[wrong] || 'Kayıt bunu söylemiyor, bir daha oku.'} Hiçbir şey harcanmadı.</p>}
                 </div>
-                {diag && diag !== 'ok' && <p className="diag-no" role="alert">Kayıt bunu söylemiyor, bir daha oku. Hiçbir şey harcanmadı.</p>}
-              </div>
-            ) : action && (
+              );
+            })() : action && (
               <>
-                {task === 'scan' && <p className="diag-ok">✓ Doğru teşhis: {CAUSE.label.slice(CAUSE.label.indexOf(' ') + 1).toLocaleLowerCase('tr')} taranacak.</p>}
                 {(() => {
                   const c = costOf(data, state, action);
                   const bot = data.bots.find((x) => x.skills.includes(action.required_skill));
@@ -510,7 +584,7 @@ export default function App({ data: baseData }) {
                 })()}
               </>
             )}
-            {task === 'life' && !lifeChoice && <p className="pick">👆 Önce yukarıdan bir onarım yolu seç.</p>}
+            {task === 'life' && !diagKey && !lifeChoice && <p className="pick">👆 Önce yukarıdan bir onarım yolu seç.</p>}
           </>
         )}
 
