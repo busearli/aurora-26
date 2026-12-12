@@ -282,7 +282,7 @@ const THINK = 25; // sn: her karar için gerçek zaman
 const PEN = 5; // dk: hata / gecikme cezası
 
 // Tamir mini oyunu: imleç gidip gelir, yeşil bölgede basınca robot kusursuz çalışır.
-function Qte({ bot, job, onDone }) {
+function Qte({ bot, job, hard, onDone }) {
   const [pos, setPos] = useState(0);
   const [res, setRes] = useState(null);
   const posRef = useRef(0);
@@ -312,8 +312,8 @@ function Qte({ bot, job, onDone }) {
     <div className="intro qte" role="dialog" aria-modal="true" aria-labelledby="qte-t">
       <div className="intro-card qte-card">
         <small>🤖 {bot.name} · {job}</small>
-        <h2 id="qte-t">{res === 'hit' ? '🎯 Tam isabet!' : res === 'miss' ? `😬 Kaçtı! −${PEN} dk` : 'Robotu yönlendir!'}</h2>
-        <p>İmleç <b>yeşil bölgedeyken</b> bas. Kaçırırsan robot {PEN} dk fazla uğraşır.</p>
+        <h2 id="qte-t">{res === 'hit' ? '🎯 Tam isabet!' : res === 'miss' ? (hard ? `😬 Kaçtı! −${PEN} dk` : '😬 Kaçtı!') : 'Robotu yönlendir!'}</h2>
+        <p>İmleç <b>yeşil bölgedeyken</b> bas. {hard ? `Kaçırırsan robot ${PEN} dk fazla uğraşır.` : 'Kaçırırsan hata sayılır.'}</p>
         <div className={`qte-track ${res || ''}`} aria-hidden="true">
           <span className="qte-zone" />
           <span className="qte-mark" style={{ left: `${pos * 100}%` }} />
@@ -407,13 +407,16 @@ export default function App({ data: baseData }) {
     : task === 'scan' && diag.triage !== 'ok' ? 'triage'
     : DIAGS[task] && diag[task] !== 'ok' ? task : null;
   const penalize = (s, min) => ({ ...s, elapsed: s.elapsed + min, oxygen: s.oxygen - min * oxygenRate(data, s) });
+  // Standart görev veri setine birebir uyar (VERI_SETI kural 5-6: bekleme ve geçersiz komut kaynak tüketmez).
+  // Ceza yalnızca 🎲 ileri seviye görevde gerçek kaynak yer.
+  const hard = !!scn;
   const say = (min, why, r) => {
-    setToast({ text: `−${min} dk · −${min * r} oksijen`, why, k: Date.now() });
-    setLog((l) => [{ time: clock.time, ok: false, text: `${why}: ${min} dk kaybedildi` }, ...l]);
+    setToast(hard ? { text: `−${min} dk · −${min * r} oksijen`, why, k: Date.now() } : { text: why, why: 'Hata sayıldı, puanını etkiler', k: Date.now() });
+    setLog((l) => [{ time: clock.time, ok: false, text: hard ? `${why}: ${min} dk kaybedildi` : `${why} (hata sayıldı)` }, ...l]);
   };
-  // hata ya da kararsızlık gerçek kaynak yer; zaman geri alınamaz
   function waste(min, why) {
     say(min, why, rate);
+    if (!hard) { if (why === 'Karar gecikti') setMistakes((m) => m + 1); return; }
     setState((s) => penalize(s, min));
     setPast([]);
   }
@@ -465,7 +468,7 @@ export default function App({ data: baseData }) {
     const bot = getBot(data, botId);
     const r = apply(data, state, { bot_id: botId, action_id: action.id });
     if (!r.ok) return;
-    if (!hit) { r.state = penalize(r.state, PEN); say(PEN, 'Robot ayarı kaçtı', oxygenRate(data, state)); setMistakes((m) => m + 1); }
+    if (!hit) { if (hard) r.state = penalize(r.state, PEN); say(PEN, 'Robot ayarı kaçtı', oxygenRate(data, state)); setMistakes((m) => m + 1); }
     const c = costOf(data, state, action);
     const fixed = Object.entries(action.module_updates).filter(([, s]) => s === 'nominal').map(([k]) => getModule(data, k).name);
     setPast((p) => [...p, { state, lifeChoice, commsAnswer }]);
@@ -483,7 +486,7 @@ export default function App({ data: baseData }) {
     }
     setBusy(false);
     setStageSel(stage && !stageDone(r.state, stage) ? stage.id : null);
-    setFeedback({ type: 'ok', title: action.id === 'scan' ? CAUSE.done : DONE_TEXT[action.id], lines: [hit ? `🎯 Tam isabet! ${bot.name} işi ${c.duration} dakikada bitirdi.` : `${bot.name} ayarı tutturamadı, iş ${c.duration + PEN} dakika sürdü.`] });
+    setFeedback({ type: 'ok', title: action.id === 'scan' ? CAUSE.done : DONE_TEXT[action.id], lines: [hit ? `🎯 Tam isabet! ${bot.name} işi ${c.duration} dakikada bitirdi.` : hard ? `${bot.name} ayarı tutturamadı, iş ${c.duration + PEN} dakika sürdü.` : `${bot.name} ayarı tutturamadı ama işi bitirdi. Hata sayıldı.`] });
   }
 
   function undo() {
@@ -658,7 +661,7 @@ export default function App({ data: baseData }) {
                       <button key={id} className={`btn ghost dark ${wrong === id ? 'wrong' : ''}`} onClick={() => answer(diagKey, id)}>{label}</button>
                     ))}
                   </div>
-                  {wrong && <p className="diag-no" role="alert">{D.why?.[wrong] || 'Kayıt bunu söylemiyor, bir daha oku.'} <b>{PEN} dk kaybettin.</b></p>}
+                  {wrong && <p className="diag-no" role="alert">{D.why?.[wrong] || 'Kayıt bunu söylemiyor, bir daha oku.'} <b>{hard ? `${PEN} dk kaybettin.` : 'Hata sayıldı.'}</b></p>}
                 </div>
               );
             })() : action && (
@@ -707,7 +710,7 @@ export default function App({ data: baseData }) {
           <div className={`feedback ${feedback.type}`} role={feedback.type === 'err' ? 'alert' : 'status'}>
             <b>{feedback.title}</b>
             {feedback.lines.map((l, i) => <div key={i}>{l}</div>)}
-            {feedback.type === 'err' && <div className="calm">Yanlış seçim {PEN} dk yedi, tekrar dene.</div>}
+            {feedback.type === 'err' && <div className="calm">{hard ? `Yanlış seçim ${PEN} dk yedi, tekrar dene.` : 'Kaynak harcanmadı, hata sayıldı. Tekrar dene.'}</div>}
           </div>
         )}
       </div>
@@ -849,7 +852,7 @@ export default function App({ data: baseData }) {
         </div>
       )}
       {toast && <div className="toast" key={toast.k} role="alert"><b>{toast.text}</b><span>{toast.why}</span></div>}
-      {qte && action && <Qte bot={getBot(data, qte.botId)} job={action.name} onDone={(hit) => finishRun(qte.botId, hit)} />}
+      {qte && action && <Qte bot={getBot(data, qte.botId)} job={action.name} hard={hard} onDone={(hit) => finishRun(qte.botId, hit)} />}
       {howto && !intro && phase === 'play' && (
         <div className="intro" role="dialog" aria-modal="true" aria-labelledby="how-t">
           <div className="intro-card howto">
@@ -858,7 +861,7 @@ export default function App({ data: baseData }) {
             <ol>
               <li>🔍 Kaydı oku, <b>arızayı teşhis et</b></li>
               <li>🤖 Doğru robotu seç, <b>yeşil bölgede bas</b></li>
-              <li>⏳ <b>Acele et:</b> her hata ve her {THINK} sn kararsızlık {PEN} dk oksijen yer</li>
+              <li>⏳ <b>Acele et:</b> her hata ve her {THINK} sn kararsızlık {hard ? `${PEN} dk oksijen yer` : 'puanını düşürür'}</li>
             </ol>
             <button className="btn" onClick={() => setHowto(false)} autoFocus>Başla! 🚀</button>
           </div>
