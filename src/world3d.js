@@ -117,6 +117,9 @@ function toonGradient() {
 export class World {
   constructor(container) {
     this.container = container;
+    // "hareketi azalt" tercihi açıksa uzun sinematikler kendiliğinden atlanır
+    this.reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    this.crewMsgs = [];
     this.timeScale = 1;
     this.tweens = [];
     this.particles = [];
@@ -752,7 +755,7 @@ export class World {
   }
   async playRepair({ moduleId, botId, newModules, newStages, big, botName, job, finale }) {
     this.cinematic = true;
-    this.skipping = false;
+    this.skipping = !!this.reduced;
     this.bubbles = this.bubbles || [];
     const anchor = ANCHORS[moduleId] || ANCHORS.power;
     const santa = this.santa;
@@ -982,7 +985,7 @@ export class World {
   async playIntro() {
     if (this.introRunning) return;
     this.introRunning = true;
-    this.skipping = false;
+    this.skipping = !!this.reduced;
     this.cinematic = true;
     this.bubbles = [];
     const santa = this.santa;
@@ -1256,9 +1259,21 @@ export class World {
       this.armR.rotation.z = lerp(-0.5, Math.PI - 0.25, k);
     });
     // senkron adımlar: sağa sola sway, her vuruşta hafif zıplama, 4. vuruşta ayak atma
+    // bu sırada astronotlar sırayla ailelerine mesaj verir (veri setindeki family_message)
     const P = 1.5;
+    this.bubbles = this.bubbles || [];
+    let said = -1;
+    const narrow = this.camera.aspect < 1.1;
     await this.tween(6.0, (t) => {
       const T = t * 6.0;
+      const who = Math.min(3, Math.floor(T / 1.5));
+      if (who !== said && this.crewMsgs[who]) {
+        said = who;
+        this.clearBubbles();
+        const m = this.crewMsgs[who];
+        const at = this.rocket.localToWorld(this.crew[who].position.clone()).add(new THREE.Vector3(narrow ? 0.4 : 0.9, narrow ? 1.9 : 1.6, 0.6));
+        this.showBubble(`👩‍🚀 ${m.name}`, m.msg, '#1d5fd1', at, narrow ? 3.6 : 3.4);
+      }
       const ph = (T % P) / P;
       const sway = Math.sin(T * Math.PI * 2 / P) * 0.09;
       const hop = Math.abs(Math.sin(T * Math.PI * 4 / P)) * 0.06;
@@ -1280,10 +1295,12 @@ export class World {
       this.armR.rotation.z = Math.PI - 0.25 + Math.sin(T * 8) * 0.25;
       this.mendil.rotation.z = T * 9;
     });
+    this.clearBubbles();
   }
 
 
   reset() {
+    this.clearBubbles();
     this.flying = false;
     this.cinematic = false;
     this.tweens.forEach((tw) => tw.resolve());

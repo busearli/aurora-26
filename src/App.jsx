@@ -46,7 +46,7 @@ const DIAGS = {
   triage: {
     q: '🚨 Önceliklendirme: Hangi arızayla başlamalıyız?',
     log: () => null,
-    hint: 'Diğer tamirlerin hangisine bağlı olduğuna bak.',
+    nova: (d) => d.nova_messages[0].message + ' Hangi tamirin hangisini beklediğine bak.',
     opts: [['power', '⚡ Güç'], ['life', '💨 Hava'], ['attitude', '🧭 Yön'], ['dock', '🔒 Kilit']],
     ok: () => 'power',
     why: { life: 'Hava filtresi güç olmadan çalışmaz (önce sigorta değişmeli).', attitude: 'Yön kartı da güç bekliyor.', dock: 'Kilit, yön ayarını bekliyor; zincirin en sonunda.' },
@@ -55,6 +55,7 @@ const DIAGS = {
   scan: {
     q: '🔍 Teşhis: SCOUT nereyi taramalı?',
     log: (d) => logOf(d, 'power'),
+    nova: (d) => d.nova_messages[0].message,
     opts: Object.entries(CAUSES).map(([id, c]) => [id, c.label]),
     ok: (d) => d.scenario.cause,
     good: () => `Doğru teşhis: ${CAUSE.label.slice(CAUSE.label.indexOf(' ') + 1).toLocaleLowerCase('tr')} taranacak.`,
@@ -62,6 +63,7 @@ const DIAGS = {
   life: {
     q: '🔍 Teşhis: Havadaki sorunun kaynağı ne?',
     log: (d) => logOf(d, 'life'),
+    nova: (d) => d.nova_messages[1].message + ' Kayıtta hangi göstergenin yükseldiğine bak.',
     opts: [['tank', '🧯 Oksijen tankı sızdırıyor'], ['filter', '🌀 CO₂ filtresi tıkandı'], ['heater', '🌡️ Isıtıcı bozuldu']],
     ok: () => 'filter',
     good: 'Doğru: CO₂ yükseliyor ve filtre verimi düşmüş. Filtre değişecek.',
@@ -69,6 +71,7 @@ const DIAGS = {
   attitude_fix: {
     q: '🔍 Teşhis: Roket neden yana kaydı?',
     log: (d) => logOf(d, 'attitude'),
+    nova: () => 'Kayıtlarda yakıt ya da sensörle ilgili bir uyarı yok. Yanıt vermeyen parçayı ara.',
     opts: [['fuel', '🚀 İtici yakıtı bitti'], ['compass', '🧭 Yön sensörü kirlendi'], ['card', '💾 Kontrol kartı cevap vermiyor']],
     ok: () => 'card',
     good: 'Doğru: kontrol kartı yanıt vermiyor. Kart değişecek, sonra ayar yapılacak.',
@@ -76,6 +79,7 @@ const DIAGS = {
   dock_fix: {
     q: '🔍 Teşhis: Kilit neden açılmıyordu?',
     log: (d) => logOf(d, 'dock'),
+    nova: () => 'Kilit kaydı bir ön koşuldan söz ediyor. Hangi sistemi beklediğine bak.',
     opts: [['rust', '🔩 Kilit mekanizması sıkıştı'], ['wait', '⏳ Yön doğrulamasını bekliyordu'], ['code', '🔐 Kilit şifresi hatalı']],
     ok: () => 'wait',
     good: 'Doğru: kilit yön doğrulamasını bekliyordu. Yön tamam, şimdi açılabilir.',
@@ -85,7 +89,7 @@ const DIAGS = {
     log: (d) => logOf(d, 'comms'),
     opts: [['antenna', '📡 Anten kırılmış'], ['cable', '🔌 İletişim kablosu hasarlı'], ['speaker', '🔊 Hoparlör bozuk']],
     ok: () => 'cable',
-    hint: 'Paket kaybı, verinin yolda kaybolduğunu gösterir.',
+    nova: (d) => d.nova_messages[2].message + ' Paket kaybı, verinin yolda kaybolduğunu gösterir.',
     good: 'Doğru: paket kaybı hattın, yani kablonun hasarlı olduğunu gösteriyor.',
   },
 };
@@ -295,6 +299,7 @@ export default function App({ data: baseData }) {
       world.current.onBonk = bonk;
       world.current.onLaugh = hoho;
       world.current.onHalay = startHalay;
+      world.current.crewMsgs = data.crew.map((c) => ({ name: c.name.split(' ')[0], msg: c.family_message }));
       world.current.setModules(initial.modules, { power: 'broken', life: 'broken', attitude: 'broken', dock: 'broken', comms: 'broken' });
     } catch (e) {
       console.warn('3D başlatılamadı', e);
@@ -505,6 +510,7 @@ export default function App({ data: baseData }) {
         </div>
         <h2>{info.title}</h2>
         <p className="problem-line"><span className="tag red">Sorun</span>{info.problem(data, state)}</p>
+        <Spark data={data} state={state} moduleId={stage.id} />
         {avail.length > 1 && !stage.optional && <button className="link" onClick={() => { setStageSel(null); setFeedback(null); }}>← Başka bir parça seç</button>}
         {stage.optional && !requiredDone && <button className="link" onClick={() => { setStageSel(null); setFeedback(null); }}>← Vazgeç, başka parça seç</button>}
 
@@ -543,7 +549,7 @@ export default function App({ data: baseData }) {
                 <div className="diag">
                   <h3>{D.q}</h3>
                   {lg && <p className="log-line"><time>{lg.timestamp.slice(11, 16)}</time> {lg.message}</p>}
-                  {D.hint && <p className="diag-hint">💡 {D.hint}</p>}
+                  {D.nova && <details className="nova" key={diagKey}><summary>💡 NOVA'ya sor</summary><p>🤖 NOVA: {D.nova(data)}</p></details>}
                   <div className="diag-opts">
                     {D.opts.map(([id, label]) => (
                       <button key={id} className={`btn ghost dark ${wrong === id ? 'wrong' : ''}`} onClick={() => answer(diagKey, id)}>{label}</button>
@@ -575,7 +581,6 @@ export default function App({ data: baseData }) {
                       <details className="more">
                         <summary>Detay</summary>
                         <p><span className="tag blue">Neden önemli?</span>{info.why}</p>
-                        <Spark data={data} state={state} moduleId={stage.id} />
                         <Delta state={state} cost={c} />
                         <div className="assign-bot">
                           <BotFace id={bot.id} size={48} />
