@@ -746,8 +746,13 @@ export class World {
   }
 
   // ---------- sinematikler ----------
-  async playRepair({ moduleId, botId, newModules, newStages, big }) {
+  skipRepair() {
+    if (this.cinematic && !this.introRunning && !this.flying) this.skipping = true;
+  }
+  async playRepair({ moduleId, botId, newModules, newStages, big, botName, job }) {
     this.cinematic = true;
+    this.skipping = false;
+    this.bubbles = this.bubbles || [];
     const anchor = ANCHORS[moduleId] || ANCHORS.power;
     const santa = this.santa;
     const bot = this.bots[botId];
@@ -762,7 +767,7 @@ export class World {
     const up = new THREE.Vector3(this.santaHome.x, 2.6, 0.5);
     bot.visible = true;
     const b0 = new THREE.Vector3(anchor.x + 3.5, anchor.y + 2.5, 2.5);
-    const b1 = anchor.clone().addScaledVector(nrm, 0.7).add(new THREE.Vector3(-0.65, 0.35, 0));
+    const b1 = anchor.clone().addScaledVector(nrm, 0.45).add(new THREE.Vector3(-0.45, 0.15, 0));
     await this.tween(1.0, (t) => {
       const k = ease(t);
       // yay şeklinde zıplama
@@ -777,23 +782,29 @@ export class World {
     });
     santa.rotation.y = -Math.PI / 2.4;
 
-    // tamir: çekiç sallama + kıvılcımlar
+    // tamir: işi robot yapar (panele dalar, kıvılcımlar robotun önünden çıkar),
+    // Noel Baba anahtarı uzatır ve tezahürat eder
     this.wrench.forEach((w) => (w.visible = true));
+    const tag = botName ? this.showBubble(`🤖 ${botName}`, job || 'Tamir ediyorum!', '#1d5fd1', this.ship.localToWorld(b1.clone().add(new THREE.Vector3(0, 0.95, 0.3))), 3.4) : null;
     let sparkI = 0;
     await this.tween(1.6, (t) => {
-      this.armR.rotation.z = -0.5 + Math.sin(t * 28) * 0.7;
-      santa.position.y = out.y + Math.abs(Math.sin(t * 14)) * 0.08;
-      bot.position.y = b1.y + Math.sin(t * 10) * 0.1;
-      if (Math.random() < 0.5) {
+      this.armR.rotation.z = -0.9 + Math.sin(t * 9) * 0.25;
+      santa.position.y = out.y + Math.abs(Math.sin(t * 7)) * 0.06;
+      const dive = Math.abs(Math.sin(t * 16));
+      bot.position.copy(b1).addScaledVector(nrm, -0.18 * dive);
+      bot.rotation.z = Math.sin(t * 22) * 0.18;
+      if (Math.random() < 0.6) {
         const sp = this.sparks[sparkI++ % this.sparks.length];
         sp.visible = true;
-        sp.position.copy(anchor).add(new THREE.Vector3(0, 0, 0.2));
+        sp.position.copy(bot.position.clone().lerp(anchor, 0.7)).add(new THREE.Vector3(0, 0, 0.2));
         sp.userData.v = new THREE.Vector3((Math.random() - 0.5) * 3, Math.random() * 3, Math.random() * 2);
         sp.userData.life = 0.6;
       }
     });
     this.wrench.forEach((w) => (w.visible = false));
     this.armR.rotation.z = -0.5;
+    bot.rotation.z = 0;
+    if (tag) this.clearBubbles();
     this.setModules(newModules, newStages);
 
     // popo dansı + kafaya hediye düşmesi
@@ -925,7 +936,9 @@ export class World {
 
     Object.values(this.hatches).forEach((h) => (h.tag.visible = true));
     await this.moveCamera(this.idlePose(), 0.9);
+    this.clearBubbles();
     this.cinematic = false;
+    this.skipping = false;
   }
 
   emitGifts(count, duration) {

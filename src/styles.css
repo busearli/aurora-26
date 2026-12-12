@@ -416,3 +416,4 @@ details.more p { margin: 8px 0 0; line-height: 1.45; }
 .bot-btn:hover, .bot-btn:focus-visible { border-color: #2f9e44; background: #eafbee; }
 .bot-btn small { font-size: 11px; }
 .diag-hint { margin: 4px 0 0; font-size: 13px; color: #4a5a9a; }
+.busy-actions { gap: 8px; justify-content: center; flex-wrap: wrap; }

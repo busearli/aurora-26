@@ -285,6 +285,7 @@ export default function App({ data: baseData }) {
   const [diag, setDiag] = useState({}); // teşhis cevapları: { [soru]: 'ok' | yanlış seçim }
   const [mistakes, setMistakes] = useState(0);
   const [lastDiag, setLastDiag] = useState(null);
+  const [busyBot, setBusyBot] = useState(null);
   const worldBox = useRef(null);
   const world = useRef(null);
 
@@ -362,18 +363,19 @@ export default function App({ data: baseData }) {
     setPast((p) => [...p, { state, lifeChoice, commsAnswer }]);
     setFeedback(null);
     setBusy(true);
+    setBusyBot(bot.name);
     setState(r.state);
     setLog((l) => [{ time: simClock(data, r.state.elapsed).time, ok: true, text: `${bot.name} → ${action.name} (${c.duration} dk, −${c.energy} enerji, −${c.oxygen} O₂)${fixed.length ? ' · ' + fixed.join(', ') + ' NORMAL' : ''}` }, ...l]);
     if (world.current) {
       world.current.timeScale = 1;
       const ns = Object.fromEntries(STAGES.map((st) => [st.id, stageDone(r.state, st) ? 'done' : stageProgress(r.state, st) > 0 ? 'half' : 'broken']));
       startMusic();
-      await world.current.playRepair({ moduleId: action.module_id, botId, newModules: r.state.modules, newStages: ns, big: fixed.length > 0 });
+      await world.current.playRepair({ moduleId: action.module_id, botId, newModules: r.state.modules, newStages: ns, big: fixed.length > 0, botName: bot.name, job: `${action.name}!` });
       stopMusic();
     }
     setBusy(false);
     setStageSel(stage && !stageDone(r.state, stage) ? stage.id : null);
-    setFeedback({ type: 'ok', title: action.id === 'scan' ? CAUSE.done : DONE_TEXT[action.id], lines: [`${bot.name} ile Noel Baba işi ${c.duration} dakikada bitirdi.`] });
+    setFeedback({ type: 'ok', title: action.id === 'scan' ? CAUSE.done : DONE_TEXT[action.id], lines: [`${bot.name} işi ${c.duration} dakikada bitirdi, Noel Baba da alet taşıdı.`] });
   }
 
   function undo() {
@@ -428,8 +430,13 @@ export default function App({ data: baseData }) {
   if (busy) {
     card = (
       <div className="card busy-card" aria-live="polite">
-        <b>{phase === 'flight' ? 'Kalkış! 🚀' : 'Noel Baba tamir ediyor…'}</b>
-        {phase !== 'flight' && <button className="btn ghost dark" onClick={() => world.current && (world.current.timeScale = 5)}>Hızlandır ⏩</button>}
+        <b>{phase === 'flight' ? 'Kalkış! 🚀' : `${busyBot || 'Robot'} tamir ediyor, Noel Baba yardım ediyor…`}</b>
+        {phase !== 'flight' && (
+          <div className="row busy-actions">
+            <button className="btn ghost dark" onClick={() => world.current && (world.current.timeScale = 5)}>Hızlandır ⏩</button>
+            <button className="btn ghost dark" onClick={() => world.current?.skipRepair()}>Atla ⏭</button>
+          </div>
+        )}
       </div>
     );
   } else if (askComms) {
