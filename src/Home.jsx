@@ -57,7 +57,7 @@ export default function Home({ data, initial, state, commsFixed, mistakes = 0, o
   const deadlineMin = 480;
   const early = deadlineMin - state.arrivalMin;
   return (
-    <div className="home" role="dialog" aria-modal="true" aria-labelledby="home-title">
+    <div className="home" ref={(el) => el && !el.dataset.t && (el.dataset.t = 1, el.scrollTop = 0)} role="dialog" aria-modal="true" aria-labelledby="home-title">
       <div className="fireworks" aria-hidden="true">
         {Array.from({ length: 10 }, (_, i) => (
           <span key={i} style={{ left: `${8 + i * 9}%`, top: `${10 + ((i * 23) % 40)}%`, animationDelay: `${(i * 0.45).toFixed(2)}s`, '--c': ['#ffd60a', '#ff4d6d', '#06d6a0', '#4cc9f0', '#f72585'][i % 5] }} />
@@ -106,7 +106,7 @@ export default function Home({ data, initial, state, commsFixed, mistakes = 0, o
             ))}
           </ol>
         </details>
-        <button className="btn big" onClick={onReset} autoFocus>⟲ Yeniden oyna</button>
+        <button className="btn big" onClick={onReset} ref={(b) => b && !b.dataset.f && (b.dataset.f = 1, b.focus({ preventScroll: true }))}>⟲ Yeniden oyna</button>
       </div>
     </div>
   );

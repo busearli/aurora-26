@@ -128,6 +128,10 @@ export class World {
     this.cinematic = false;
     this.clock = new THREE.Clock();
     this.grad = toonGradient();
+    // Dünya dokusu baştan yüklenir: inişte bir an siyah görünmesin
+    this.earthTex = new THREE.TextureLoader().load(earthUrl);
+    this.earthTex.colorSpace = THREE.SRGBColorSpace;
+    this.earthTex.anisotropy = 4;
 
     const r = (this.renderer = new THREE.WebGLRenderer({ antialias: true }));
     r.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -1080,8 +1084,40 @@ export class World {
     this.introRunning = false;
   }
 
+  // Görev başarısız: roket ve kızak düşer
+  async crash(msg) {
+    this.timeScale = 1;
+    this.cinematic = true;
+    this.clearBubbles();
+    await this.moveCamera(this.closePose(), 0.5);
+    this.showBubble('🎅 Noel Baba', msg || 'Ho ho... hoppala! Sıkı tutunun!', '#e2312b', this.rocket.localToWorld(this.santaHome.clone().add(new THREE.Vector3(0, 1.1, 0))), 4.6);
+    this.santaEye.scale.y = 0.15;
+    this.onBonk?.();
+    await this.tween(1.0, (t) => (this.ship.position.x = Math.sin(t * 50) * 0.08));
+    this.ship.position.x = 0;
+    this.clearBubbles();
+    const r0 = this.rocket.position.clone(), z0 = this.rocket.rotation.z;
+    await this.tween(2.0, (t) => {
+      this.rocket.position.set(r0.x + t * 1.5, r0.y - t * t * 16, r0.z);
+      this.rocket.rotation.z = z0 - t * 2.4;
+      this.rocket.rotation.x = t * 0.7;
+    });
+    this.santaEye.scale.y = 1;
+  }
+  recover() {
+    this.clearBubbles();
+    this.rocket.position.set(0, 0, 0);
+    this.rocket.rotation.set(0, 0, 0.22);
+    this.ship.position.set(0, 0, 0);
+    this.cinematic = false;
+    this.setIdleCamera?.(true);
+  }
+
   async launch(comment) {
     this.timeScale = 1;
+    // Dünya kalkıştan önce hazırlanır, doku GPU'ya baştan yüklenir
+    if (!this.earth) { this.earth = this.buildEarth(); this.earth.visible = false; }
+    this.renderer?.initTexture?.(this.earthTex);
     this.cinematic = true;
     this.flying = true;
     this.setModules(this.modules);
@@ -1120,9 +1156,7 @@ export class World {
     const globe = (this.globe = new THREE.Group());
     globe.position.y = this.globeY;
     // Natural Earth (kamu malı) kıyı çizgilerinden çizilmiş çizgi film Dünya dokusu
-    const tex = new THREE.TextureLoader().load(earthUrl);
-    tex.colorSpace = THREE.SRGBColorSpace;
-    tex.anisotropy = 4;
+    const tex = this.earthTex;
     const ball = new THREE.Mesh(new THREE.SphereGeometry(6, 96, 64), new THREE.MeshToonMaterial({ map: tex, gradientMap: this.grad }));
     // Türkiye (39°K, 35°D) en üstte: halay orada çekilir
     const la = THREE.MathUtils.degToRad(39), lo = THREE.MathUtils.degToRad(35);

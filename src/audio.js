@@ -1,4 +1,4 @@
-// Tarayıcıda üretilen ses: Jingle Bells (telif dışı, 1857) ve efektler. Kahkaha ve halay: Pixabay lisanslı kayıtlar.
+// Tarayıcıda üretilen ses: telif dışı yılbaşı şarkıları (Jingle Bells 1857, We Wish You a Merry Christmas, Deck the Halls; halk ezgileri) ve efektler. Kahkaha ve halay: Pixabay lisanslı kayıtlar.
 import hohoUrl from './assets/hohoho.mp3';
 import halayUrl from './assets/halay.mp3';
 let ctx = null;
@@ -22,16 +22,34 @@ function ensure() {
   return ctx;
 }
 
-const N = { C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.0, A4: 440.0, C3: 130.81, G3: 196.0, F3: 174.61, D3: 146.83 };
+const N = { C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.0, A4: 440.0, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, F5: 698.46, B3: 246.94, C3: 130.81, G3: 196.0, F3: 174.61, D3: 146.83, A3: 220.0, E3: 164.81 };
 // [nota, vuruş]
-const MELODY = [
+const JINGLE = [
   ['E4', 1], ['E4', 1], ['E4', 2], ['E4', 1], ['E4', 1], ['E4', 2],
   ['E4', 1], ['G4', 1], ['C4', 1.5], ['D4', 0.5], ['E4', 4],
   ['F4', 1], ['F4', 1], ['F4', 1.5], ['F4', 0.5], ['F4', 1], ['E4', 1], ['E4', 1], ['E4', 0.5], ['E4', 0.5],
   ['E4', 1], ['D4', 1], ['D4', 1], ['E4', 1], ['D4', 2], ['G4', 2],
 ];
-const BASS = ['C3', 'C3', 'C3', 'C3', 'F3', 'C3', 'G3', 'C3'];
-const BEAT = 0.3;
+const WISH = [
+  ['G4', 1], ['C5', 1], ['C5', 0.5], ['D5', 0.5], ['C5', 0.5], ['B4', 0.5], ['A4', 1], ['A4', 1],
+  ['A4', 1], ['D5', 1], ['D5', 0.5], ['E5', 0.5], ['D5', 0.5], ['C5', 0.5], ['B4', 1], ['G4', 1],
+  ['G4', 1], ['E5', 1], ['E5', 0.5], ['F5', 0.5], ['E5', 0.5], ['D5', 0.5], ['C5', 1], ['A4', 1],
+  ['G4', 0.5], ['G4', 0.5], ['A4', 1], ['D5', 1], ['B4', 1], ['C5', 2], ['G4', 1],
+];
+const DECK = [
+  ['G4', 1.5], ['F4', 0.5], ['E4', 1], ['D4', 1], ['C4', 1], ['D4', 1], ['E4', 1], ['C4', 1],
+  ['D4', 0.5], ['E4', 0.5], ['F4', 0.5], ['D4', 0.5], ['E4', 1.5], ['D4', 0.5], ['C4', 1], ['B3', 1], ['C4', 2],
+  ['G4', 1.5], ['F4', 0.5], ['E4', 1], ['D4', 1], ['C4', 1], ['D4', 1], ['E4', 1], ['C4', 1],
+  ['D4', 0.5], ['E4', 0.5], ['F4', 0.5], ['D4', 0.5], ['E4', 1.5], ['D4', 0.5], ['C4', 1], ['B3', 1], ['C4', 2],
+];
+// her bölümde başka şarkı çalar
+const SONGS = [
+  { mel: WISH, bass: ['C3', 'F3', 'D3', 'G3', 'E3', 'A3', 'F3', 'G3'], beat: 0.32, bar: 3 },
+  { mel: JINGLE, bass: ['C3', 'C3', 'C3', 'C3', 'F3', 'C3', 'G3', 'C3'], beat: 0.3, bar: 4 },
+  { mel: DECK, bass: ['C3', 'G3', 'C3', 'G3', 'C3', 'G3', 'C3', 'G3'], beat: 0.3, bar: 4 },
+];
+let songIdx = -1;
+let MELODY = JINGLE, BASS = SONGS[1].bass, BEAT = 0.3, BAR = 4;
 
 function tone(freq, t, dur, type = 'triangle', vol = 0.5) {
   const o = ctx.createOscillator();
@@ -65,6 +83,8 @@ function bell(t) {
 
 function scheduleLoop() {
   if (!playing || !ctx) return;
+  // tarayıcı ilk tıklamaya kadar sesi kilitler: notalar yığılmasın, kilit açılınca başlasın
+  if (ctx.state !== 'running') { ctx.resume?.(); loopTimer = setTimeout(scheduleLoop, 300); return; }
   let t = ctx.currentTime + 0.05;
   const start = t;
   for (const [n, b] of MELODY) {
@@ -73,12 +93,12 @@ function scheduleLoop() {
     t += b * BEAT;
   }
   const total = t - start;
-  const bars = Math.round(total / (4 * BEAT));
+  const bars = Math.floor(total / (BAR * BEAT));
   for (let i = 0; i < bars; i++) {
-    const bt = start + i * 4 * BEAT;
-    tone(N[BASS[i % BASS.length]], bt, 2 * BEAT, 'triangle', 0.35);
-    tone(N[BASS[i % BASS.length]], bt + 2 * BEAT, 2 * BEAT, 'triangle', 0.3);
-    for (let k = 0; k < 8; k++) bell(bt + k * BEAT * 0.5);
+    const bt = start + i * BAR * BEAT;
+    tone(N[BASS[i % BASS.length]], bt, BEAT * 1.6, 'triangle', 0.35);
+    tone(N[BASS[i % BASS.length]], bt + 2 * BEAT, BEAT * 0.9, 'triangle', 0.3);
+    for (let k = 0; k < BAR * 2; k++) bell(bt + k * BEAT * 0.5);
   }
   loopTimer = setTimeout(scheduleLoop, (total - 0.1) * 1000);
 }
@@ -86,6 +106,8 @@ function scheduleLoop() {
 export function startMusic() {
   if (!ensure() || playing) return;
   playing = true;
+  songIdx = (songIdx + 1) % SONGS.length;
+  ({ mel: MELODY, bass: BASS, beat: BEAT, bar: BAR } = SONGS[songIdx]);
   scheduleLoop();
 }
 
@@ -232,4 +254,11 @@ export function hoho() {
   if (!ensure()) return;
   if (hohoBuf) playHoho();
   else loadHoho()?.then(() => hohoBuf && playHoho());
+}
+
+// ilk tıklama ya da tuşta ses kilidi açılır (tarayıcı kuralı)
+if (typeof window !== 'undefined') {
+  const unlock = () => { if (ctx && ctx.state !== 'running') ctx.resume(); };
+  window.addEventListener('pointerdown', unlock, true);
+  window.addEventListener('keydown', unlock, true);
 }

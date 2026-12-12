@@ -312,8 +312,8 @@ function Qte({ bot, job, hard, onDone }) {
     <div className="intro qte" role="dialog" aria-modal="true" aria-labelledby="qte-t">
       <div className="intro-card qte-card">
         <small>🤖 {bot.name} · {job}</small>
-        <h2 id="qte-t">{res === 'hit' ? '🎯 Tam isabet!' : res === 'miss' ? (hard ? `😬 Kaçtı! −${PEN} dk` : '😬 Kaçtı!') : 'Robotu yönlendir!'}</h2>
-        <p>İmleç <b>yeşil bölgedeyken</b> bas. {hard ? `Kaçırırsan robot ${PEN} dk fazla uğraşır.` : 'Kaçırırsan hata sayılır.'}</p>
+        <h2 id="qte-t">{res === 'hit' ? '🎯 Tam isabet!' : res === 'miss' ? (hard ? '💥 Kaçtı!' : '😬 Kaçtı! Tekrar dene') : 'Robotu yönlendir!'}</h2>
+        <p>İmleç <b>yeşil bölgedeyken</b> bas. {hard ? <b>Kaçırırsan roket düşer, görev biter!</b> : 'Kaçırırsan tekrar denersin, hata sayılır.'}</p>
         <div className={`qte-track ${res || ''}`} aria-hidden="true">
           <span className="qte-zone" />
           <span className="qte-mark" style={{ left: `${pos * 100}%` }} />
@@ -350,6 +350,8 @@ export default function App({ data: baseData }) {
   const [qte, setQte] = useState(null); // tamir mini oyunu: { botId }
   const [left, setLeft] = useState(THINK); // gerçek zamanlı karar süresi (sn)
   const [toast, setToast] = useState(null);
+  const [fail, setFail] = useState(null); // { kind: 'dead' | 'qte', reason }
+  const [falling, setFalling] = useState(false);
   const memIdx = useRef(0);
   const worldBox = useRef(null);
   const world = useRef(null);
@@ -375,6 +377,7 @@ export default function App({ data: baseData }) {
   // 3D başlangıç filmi
   useEffect(() => {
     if (!intro) return;
+    startMusic(); // açılış filmi müzikli
     if (!world.current) { setIntro(false); return; }
     let alive = true;
     world.current.playIntro().then(() => alive && setIntro(false));
@@ -427,7 +430,16 @@ export default function App({ data: baseData }) {
   };
 
   // ---- gerçek zamanlı baskı: her karar için THINK saniye ----
-  const thinking = phase === 'play' && !intro && !howto && !busy && !memory && !showLog && !dead && !qte;
+  const thinking = phase === 'play' && !intro && !howto && !busy && !memory && !showLog && !dead && !qte && !fail && !falling;
+  // kaynaklar yetmiyorsa roket ve Noel Baba düşer, görev biter
+  useEffect(() => {
+    if (!dead || busy || phase !== 'play' || fail || falling || intro) return;
+    setFalling(true);
+    setQte(null);
+    (world.current ? world.current.crash('Ho ho... olamaz! Kaynaklar yetmedi, tutunun!') : Promise.resolve())
+      .then(() => { setFalling(false); setFail({ kind: 'dead', reason: dead }); });
+  }, [dead, busy, phase, fail, falling, intro]);
+  const closeFail = () => { world.current?.recover(); setFail(null); };
   const decisionKey = `${stage?.id}|${task}|${diagKey}|${mustChoose}|${askComms}|${state.history.length}|${lifeChoice}`;
   useEffect(() => { setLeft(THINK); }, [decisionKey]);
   useEffect(() => {
@@ -468,7 +480,15 @@ export default function App({ data: baseData }) {
     const bot = getBot(data, botId);
     const r = apply(data, state, { bot_id: botId, action_id: action.id });
     if (!r.ok) return;
-    if (!hit) { if (hard) r.state = penalize(r.state, PEN); say(PEN, 'Robot ayarı kaçtı', oxygenRate(data, state)); setMistakes((m) => m + 1); }
+    if (!hit) {
+      setMistakes((m) => m + 1);
+      if (!hard) { say(PEN, 'Robot ayarı kaçtı', 0); setQte({ botId, n: Date.now() }); return; } // standart görev: yeşili tutturana kadar tekrar
+      setFalling(true);
+      if (world.current) await world.current.crash(`Ho ho... ${bot.name} ayarı kaçırdı! Düşüyoruz!`);
+      setFalling(false);
+      setFail({ kind: 'qte', reason: `${bot.name} yeşil bölgeyi tutturamadı, roket dengesini kaybetti ve düştü.` });
+      return;
+    }
     const c = costOf(data, state, action);
     const fixed = Object.entries(action.module_updates).filter(([, s]) => s === 'nominal').map(([k]) => getModule(data, k).name);
     setPast((p) => [...p, { state, lifeChoice, commsAnswer }]);
@@ -486,7 +506,7 @@ export default function App({ data: baseData }) {
     }
     setBusy(false);
     setStageSel(stage && !stageDone(r.state, stage) ? stage.id : null);
-    setFeedback({ type: 'ok', title: action.id === 'scan' ? CAUSE.done : DONE_TEXT[action.id], lines: [hit ? `🎯 Tam isabet! ${bot.name} işi ${c.duration} dakikada bitirdi.` : hard ? `${bot.name} ayarı tutturamadı, iş ${c.duration + PEN} dakika sürdü.` : `${bot.name} ayarı tutturamadı ama işi bitirdi. Hata sayıldı.`] });
+    setFeedback({ type: 'ok', title: action.id === 'scan' ? CAUSE.done : DONE_TEXT[action.id], lines: [`🎯 Tam isabet! ${bot.name} işi ${c.duration} dakikada bitirdi.`] });
   }
 
   function undo() {
@@ -504,7 +524,7 @@ export default function App({ data: baseData }) {
     stopMusic();
     world.current?.reset();
     setState(fresh); setPast([]); setStageSel(null); setLifeChoice(null); setCommsAnswer(null);
-    setFeedback(null); setBusy(false); setPhase('play'); setLog([]); setMistakes(0); setDiag({}); setQte(null); setLeft(THINK); setToast(null);
+    setFeedback(null); setBusy(false); setPhase('play'); setLog([]); setMistakes(0); setDiag({}); setQte(null); setLeft(THINK); setToast(null); setFail(null); setFalling(false);
   }
 
   function newMission() {
@@ -522,11 +542,13 @@ export default function App({ data: baseData }) {
     setPhase('flight');
     startMusic();
     const stars = scoreStars(data, initial, r.state).filter((x) => x.ok).length;
-    const comment = stars === 3 ? 'Ho ho ho! Kusursuz bir sıra, tam bir usta gibi!' : stars === 2 ? 'Ho ho! Çok iyi iş! Biraz daha erken başlasak süper olurdu.' : 'Biraz oksijen kaçırdık ama başardık! Hadi eve!';
+    const comment = stars === 3 ? 'Ho ho ho! 🎁 Bu yıl en güzel hediyeyi siz hak ettiniz! Sıkı tutunun, Noel\'e eve gidiyoruz!'
+      : stars === 2 ? 'Ho ho ho! 🦌 Geyiklerim hazır, kızağım sizi eve çekiyor. Mutlu Noeller!'
+      : 'Ho ho! 🎄 Kıl payı yetiştik ama Noel mucizesi bu! Hadi eve!';
     if (world.current) await world.current.launch(comment);
     setBusy(false);
     setPhase('home');
-    setTimeout(stopMusic, 14000);
+    stopMusic(); // rapor açılınca halay biter
   }
 
   function pickStage(id) {
@@ -729,7 +751,7 @@ export default function App({ data: baseData }) {
   }
 
   return (
-    <div className={`app ${busy ? 'is-busy' : ''} ${intro || phase === 'flight' ? 'in-intro' : ''}`}>
+    <div className={`app ${busy ? 'is-busy' : ''} ${intro || phase === 'flight' || falling ? 'in-intro' : ''}`}>
       <div className="world" ref={worldBox} aria-label="3D sahne: mahsur kalan kapsül ve Noel Baba'nın kızağı" role="img" />
 
       <header className="hud">
@@ -852,7 +874,7 @@ export default function App({ data: baseData }) {
         </div>
       )}
       {toast && <div className="toast" key={toast.k} role="alert"><b>{toast.text}</b><span>{toast.why}</span></div>}
-      {qte && action && <Qte bot={getBot(data, qte.botId)} job={action.name} hard={hard} onDone={(hit) => finishRun(qte.botId, hit)} />}
+      {qte && action && <Qte key={qte.n || 0} bot={getBot(data, qte.botId)} job={action.name} hard={hard} onDone={(hit) => finishRun(qte.botId, hit)} />}
       {howto && !intro && phase === 'play' && (
         <div className="intro" role="dialog" aria-modal="true" aria-labelledby="how-t">
           <div className="intro-card howto">
@@ -863,7 +885,7 @@ export default function App({ data: baseData }) {
               <li>🤖 Doğru robotu seç, <b>yeşil bölgede bas</b></li>
               <li>⏳ <b>Acele et:</b> her hata ve her {THINK} sn kararsızlık {hard ? `${PEN} dk oksijen yer` : 'puanını düşürür'}</li>
             </ol>
-            <button className="btn" onClick={() => setHowto(false)} autoFocus>Başla! 🚀</button>
+            <button className="btn" onClick={() => { setHowto(false); stopMusic(); }} autoFocus>Başla! 🚀</button>
           </div>
         </div>
       )}
@@ -873,23 +895,25 @@ export default function App({ data: baseData }) {
           <button className="btn skip" onClick={() => world.current?.skipIntro()} autoFocus>Atla ⏭</button>
         </div>
       )}
-      {dead && !busy && phase === 'play' && (
+      {fail && !busy && phase === 'play' && (
         <div className="intro" role="alertdialog" aria-modal="true" aria-labelledby="fail-t">
           <div className="intro-card fail">
             <h2 id="fail-t">Görev başarısız 😢</h2>
-            <p className="fail-reason">{dead}</p>
+            <p className="fail-reason">🚀💥 {fail.reason}</p>
             <div className="delta">
               <div><span>⏱ Zaman</span><b>{state.elapsed} dk</b></div>
               <div><span>⚡ Enerji</span><b>{state.energy}</b></div>
               <div><span>💨 Oksijen</span><b>{state.oxygen}</b></div>
             </div>
-            <h3>Görev raporu</h3>
+            {state.history.length > 0 && <h3>Görev raporu</h3>}
             <ol className="report">
               {state.history.map((h) => <li key={h.action_id}>{simClock(data, h.start).time} · {getBot(data, h.bot_id).name} → {getAction(data, h.action_id).name} <small>(−{h.oxygen} O₂)</small></li>)}
             </ol>
             <p className="tip">💡 {FAIL_TIPS[state.history.length % FAIL_TIPS.length]}</p>
             <div className="row">
-              <button className="btn" onClick={undo} disabled={!past.length}>↶ Son adımı geri al</button>
+              {fail.kind === 'qte'
+                ? <button className="btn" onClick={closeFail}>🔧 Tamire tekrar dene</button>
+                : <button className="btn" onClick={() => { closeFail(); undo(); }} disabled={!past.length}>↶ Son adımı geri al</button>}
               <button className="btn ghost dark" onClick={() => reset()}>⟲ Baştan başla</button>
             </div>
           </div>
