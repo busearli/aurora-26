@@ -94,6 +94,15 @@ const DIAGS = {
   },
 };
 
+// Easter egg: panelin köşesine saklanmış hediye. Her açılışta bir astronotun çocukluk Noel anısı.
+// Oyuna hiçbir avantaj sağlamaz, sadece hikâyeye katkı.
+const MEMORIES = [
+  { who: "Deniz Ayaz'ın", role: 'Komutan', icon: '🔭', text: "Yedi yaşımdaydım. Noel gecesi babamla balkonda battaniyeye sarılıp gökyüzüne baktık. Bir yıldız kaydı, ben de 'Bir gün oraya gideceğim' diye dilek tuttum. Babam gülüp 'Noel'e eve dönmeyi unutma' dedi." },
+  { who: "Ece Yıldız'ın", role: 'Sistem Mühendisi', icon: '💡', text: "Ağacın ışıkları hep bozulurdu. Dokuz yaşımda kabloları tek tek söküp yanmayan ampulü buldum. Işıklar yandığında annem beni 'evin mühendisi' ilan etti. O gün bu işi yapacağımı anlamıştım." },
+  { who: "Mert Kaya'nın", role: 'Uçuş Mühendisi', icon: '☕', text: "Kar yağdığında dedem ocakta sıcak çikolata yapardı. Bir keresinde kardan bir roket yaptık, dedem de kepçeyle 'yakıt' koydu. Roket uçmadı ama ben o kış astronot olmaya karar verdim." },
+  { who: "Selin Aras'ın", role: 'Araştırma Uzmanı', icon: '📓', text: "Her Noel kardeşimle bir 'keşif defteri' tutardık. Pencereye düşen her kar tanesini çizip adını koyardık. Hâlâ o defter bende, bu görevde de yanımda." },
+];
+
 // Paneldeki parçalar = aşamalar
 const STAGES = [
   { id: 'power', name: 'Güç', tasks: ['scan', 'power_fix'] },
@@ -290,6 +299,8 @@ export default function App({ data: baseData }) {
   const [mistakes, setMistakes] = useState(0);
   const [lastDiag, setLastDiag] = useState(null);
   const [busyBot, setBusyBot] = useState(null);
+  const [memory, setMemory] = useState(null); // easter egg: açık anı
+  const memIdx = useRef(0);
   const worldBox = useRef(null);
   const world = useRef(null);
 
@@ -683,12 +694,26 @@ export default function App({ data: baseData }) {
             </button>
           );
         })}
+        <button className="secret-gift" onClick={() => { setMemory(MEMORIES[memIdx.current % MEMORIES.length]); memIdx.current += 1; }} aria-label="Gizli hediye kutusu" title="?">🎁</button>
         <div className={`part launch-part ${lc.ok ? 'ready' : ''}`}>
           <span className="part-no">★</span>
           <span className="part-name">Kalkış</span>
           <span className="part-state">{lc.ok ? 'HAZIR' : 'Bekliyor'}</span>
         </div>
       </nav>
+
+      {memory && (
+        <div className="intro" role="dialog" aria-modal="true" aria-labelledby="mem-t" onClick={(e) => e.target === e.currentTarget && setMemory(null)}>
+          <div className="intro-card memory-card">
+            <div className="memory-icon" aria-hidden="true">{memory.icon}</div>
+            <small>🎁 Gizli hediyeyi buldun!</small>
+            <h2 id="mem-t">{memory.who} çocukluk Noel'i</h2>
+            <p className="memory-role">{memory.role}</p>
+            <p className="memory-text">"{memory.text}"</p>
+            <button className="btn" onClick={() => setMemory(null)} autoFocus>Kapat</button>
+          </div>
+        </div>
+      )}
 
       {showLog && (
         <div className="intro" role="dialog" aria-modal="true" aria-labelledby="log-t" onClick={(e) => e.target === e.currentTarget && setShowLog(false)}>

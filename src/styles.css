@@ -417,3 +417,13 @@ details.more p { margin: 8px 0 0; line-height: 1.45; }
 .bot-btn small { font-size: 11px; }
 .diag-hint { margin: 4px 0 0; font-size: 13px; color: #4a5a9a; }
 .busy-actions { gap: 8px; justify-content: center; flex-wrap: wrap; }
+
+/* easter egg */
+.secret-gift { position: absolute; top: -14px; right: 14px; width: 26px; height: 26px; padding: 0; border: 0; background: none; font-size: 18px; line-height: 1; cursor: pointer; opacity: .55; filter: saturate(.7); transition: transform .2s, opacity .2s; }
+.secret-gift:hover, .secret-gift:focus-visible { opacity: 1; transform: rotate(-12deg) scale(1.3); filter: none; }
+.memory-card { max-width: 440px; text-align: center; }
+.memory-icon { font-size: 56px; }
+.memory-card small { color: #2f9e44; font-weight: 700; }
+.memory-card h2 { margin: 6px 0 2px; }
+.memory-role { margin: 0 0 10px; color: #4a5490; font-size: 14px; }
+.memory-text { font-size: 16px; line-height: 1.5; margin: 0 0 16px; }
